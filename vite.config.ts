@@ -49,19 +49,19 @@ export default defineConfig(({ mode }) => {
           scope_extensions: [],
           icons: [
             {
-              src: 'pwa-192x192.png',
+              src: '/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'pwa-512x512.png',
+              src: '/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'pwa-512x512.png',
+              src: '/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable'
@@ -69,14 +69,14 @@ export default defineConfig(({ mode }) => {
           ],
           screenshots: [
             {
-              src: 'pwa-screenshot-narrow.png',
+              src: '/pwa-screenshot-narrow.png',
               sizes: '1080x1920',
               type: 'image/png',
               form_factor: 'narrow',
               label: 'Fitness Mobile'
             },
             {
-              src: 'pwa-screenshot-wide.png',
+              src: '/pwa-screenshot-wide.png',
               sizes: '1920x1080',
               type: 'image/png',
               form_factor: 'wide',
