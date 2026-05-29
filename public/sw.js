@@ -6,7 +6,7 @@ const ASSETS_TO_CACHE = [
   '/pwa-512x512.png',
   '/pwa-screenshot-narrow.png',
   '/pwa-screenshot-wide.png',
-  '/manifest.webmanifest'
+  '/manifest.json'
 ];
 
 self.addEventListener('install', (event) => {

@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'script',
+        manifestFilename: 'manifest.json',
         devOptions: {
           enabled: true,
           type: 'classic',
