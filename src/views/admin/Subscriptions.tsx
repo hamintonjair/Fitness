@@ -111,7 +111,9 @@ export function Subscriptions() {
                         'bg-red-400/10 text-red-400 border border-red-400/20'
                       }`}>
                         {sub.status === 'active' ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-                        {sub.status}
+                        <span key={sub.status} translate="no" className="notranslate">
+                          {sub.status === 'active' ? 'ACTIVA' : sub.status === 'trialing' ? 'PRUEBA' : 'EXPIRADA'}
+                        </span>
                       </span>
                     </td>
                     <td className="px-8 py-6">

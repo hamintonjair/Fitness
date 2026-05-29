@@ -902,22 +902,22 @@ export function Clients() {
                   )}
                 </div>
 
-                <div className="flex justify-end pt-4">
+                <div className="flex justify-end pt-4" key="clients-submit-container">
                   <button 
                     type="submit"
                     disabled={isSubmitting}
                     className="w-full bg-lime-400 text-black py-4 rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-lime-500 transition-all active:scale-95 shadow-xl shadow-lime-400/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
                   >
                     {isSubmitting ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
-                        {isEditMode ? 'Actualizando...' : 'Registrando...'}
-                      </>
+                      <span key="clients-submitting" className="flex items-center gap-3 select-none notranslate" translate="no">
+                        <span className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin inline-block" />
+                        <span>{isEditMode ? 'Actualizando...' : 'Registrando...'}</span>
+                      </span>
                     ) : (
-                      <>
+                      <span key="clients-idle" className="flex items-center gap-3 select-none notranslate" translate="no">
                         <UserPlus className="w-5 h-5" />
-                        {isEditMode ? 'Actualizar Cliente' : 'Registrar Cliente'}
-                      </>
+                        <span>{isEditMode ? 'Actualizar Cliente' : 'Registrar Cliente'}</span>
+                      </span>
                     )}
                   </button>
                 </div>

@@ -789,22 +789,22 @@ export function Users() {
                   )}
                 </div>
 
-                <div className="flex justify-end pt-4">
+                <div className="flex justify-end pt-4" key="users-submit-container">
                   <button 
                     type="submit"
                     disabled={isSubmitting}
                     className="w-full bg-lime-400 text-black py-4 rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-lime-500 transition-all active:scale-95 shadow-xl shadow-lime-400/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
                   >
                     {isSubmitting ? (
-                      <>
-                        <div className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin" />
-                        {isEditMode ? 'Actualizando...' : 'Registrando...'}
-                      </>
+                      <span key="users-submitting" className="flex items-center gap-3 select-none notranslate" translate="no">
+                        <span className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin inline-block" />
+                        <span>{isEditMode ? 'Actualizando...' : 'Registrando...'}</span>
+                      </span>
                     ) : (
-                      <>
+                      <span key="users-idle" className="flex items-center gap-3 select-none notranslate" translate="no">
                         <UserPlus className="w-5 h-5" />
-                        {isEditMode ? 'Actualizar Miembro' : 'Registrar Miembro del Staff'}
-                      </>
+                        <span>{isEditMode ? 'Actualizar Miembro' : 'Registrar Miembro del Staff'}</span>
+                      </span>
                     )}
                   </button>
                 </div>

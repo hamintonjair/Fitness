@@ -327,11 +327,13 @@ export function Settings() {
           className="bg-lime-400 text-black font-black uppercase text-[10px] sm:text-[11px] tracking-wider px-6 sm:px-8 py-3.5 rounded-xl flex items-center justify-center gap-2.5 hover:bg-lime-500 transition-all shadow-xl shadow-lime-400/10 active:scale-95 disabled:opacity-50 shrink-0 self-start sm:self-auto"
         >
           {saving ? (
-            <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
+            <RefreshCcw key="settings-save-icon-loading" className="w-3.5 h-3.5 animate-spin" />
           ) : (
-            <Save className="w-3.5 h-3.5" />
+            <Save key="settings-save-icon-idle" className="w-3.5 h-3.5" />
           )}
-          {saving ? 'Guardando...' : 'Guardar Cambios'}
+          <span key={saving ? "settings-save-txt-loading" : "settings-save-txt-idle"} translate="no" className="notranslate">
+            {saving ? 'Guardando...' : 'Guardar Cambios'}
+          </span>
         </button>
       </div>
 
@@ -1192,11 +1194,13 @@ export function Settings() {
                   className="bg-lime-400 text-black font-black uppercase text-[11px] tracking-wider px-10 py-4 rounded-xl flex items-center gap-2.5 hover:bg-lime-500 transition-all shadow-xl shadow-lime-400/10 active:scale-95 disabled:opacity-50"
                 >
                   {saving ? (
-                    <RefreshCcw className="w-3.5 h-3.5 animate-spin" />
+                    <RefreshCcw key="settings-bottom-save-icon-loading" className="w-3.5 h-3.5 animate-spin" />
                   ) : (
-                    <Save className="w-3.5 h-3.5" />
+                    <Save key="settings-bottom-save-icon-idle" className="w-3.5 h-3.5" />
                   )}
-                  {saving ? 'Aplicando Cambios...' : 'Guardar Configuración'}
+                  <span key={saving ? "settings-bottom-save-txt-loading" : "settings-bottom-save-txt-idle"} translate="no" className="notranslate">
+                    {saving ? 'Aplicando Cambios...' : 'Guardar Configuración'}
+                  </span>
                 </button>
               </div>
             </motion.div>

@@ -328,13 +328,13 @@ export function Store() {
           <title>Imprimir Ticket</title>
           <style>
             @page {
-              size: auto;
+              size: 80mm auto;
               margin: 0;
             }
             body {
-              margin: 0;
-              padding: 4mm 2mm;
-              width: 72mm;
+              margin: 0 auto;
+              padding: 4mm 4mm;
+              width: 72mm; /* Perfect printable width for 80mm paper roll width to avoid any physical border clipping or cutoffs */
               background: #ffffff;
               color: #000000;
               font-family: 'Courier New', Courier, monospace;
@@ -1365,7 +1365,7 @@ export function Store() {
                     className="w-full bg-lime-400 hover:bg-lime-500 text-black font-black uppercase text-xs tracking-widest py-3 rounded-xl active:scale-95 shadow-xl shadow-lime-400/20 disabled:opacity-40 disabled:cursor-not-allowed transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <CheckCircle className="w-3.5 h-3.5" />
-                    Registrar e Imprimir
+                    <span key="register-sale-btn-txt" translate="no" className="notranslate">Registrar e Imprimir</span>
                   </button>
                 </form>
               </div>
