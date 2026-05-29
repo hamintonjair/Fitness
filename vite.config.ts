@@ -20,8 +20,8 @@ export default defineConfig(({ mode }) => {
         },
         includeAssets: ['favicon.ico', 'robots.txt', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-screenshot-narrow.png', 'pwa-screenshot-wide.png'],
         manifest: {
-          name: 'FlexFlow - Fitness & Nutrición',
-          short_name: 'FlexFlow',
+          name: 'Fitness',
+          short_name: 'Fitness',
           description: 'Tu asistente personal de entrenamiento y nutrición offline-first.',
           start_url: '/',
           id: '/',
@@ -51,18 +51,20 @@ export default defineConfig(({ mode }) => {
             {
               src: 'pwa-192x192.png',
               sizes: '192x192',
-              type: 'image/png'
-            },
-            {
-              src: 'pwa-512x512.png',
-              sizes: '512x512',
-              type: 'image/png'
+              type: 'image/png',
+              purpose: 'any'
             },
             {
               src: 'pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
-              purpose: 'any maskable'
+              purpose: 'any'
+            },
+            {
+              src: 'pwa-512x512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable'
             }
           ],
           screenshots: [
@@ -71,18 +73,19 @@ export default defineConfig(({ mode }) => {
               sizes: '1080x1920',
               type: 'image/png',
               form_factor: 'narrow',
-              label: 'FlexFlow Mobile'
+              label: 'Fitness Mobile'
             },
             {
               src: 'pwa-screenshot-wide.png',
               sizes: '1920x1080',
               type: 'image/png',
               form_factor: 'wide',
-              label: 'FlexFlow Desktop'
+              label: 'Fitness Desktop'
             }
           ]
         },
         workbox: {
+          maximumFileSizeToCacheInBytes: 5000000,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg}'],
           runtimeCaching: [
             {
