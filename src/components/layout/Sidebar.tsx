@@ -31,7 +31,7 @@ const navigation = [
 
 export function Sidebar() {
   const { profile } = useAuthStore();
-  const [gymName, setGymName] = useState('FlexFlow Admin');
+  const [gymName, setGymName] = useState('Fitness Admin');
   const [logoUrl, setLogoUrl] = useState('');
 
   const filteredNavigation = navigation.filter(item => {
