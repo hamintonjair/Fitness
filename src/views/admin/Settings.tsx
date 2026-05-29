@@ -325,6 +325,7 @@ export function Settings() {
       <AnimatePresence>
         {showToast && (
           <motion.div
+            key="settings-local-toast"
             initial={{ opacity: 0, y: -50, scale: 0.9 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.95 }}
@@ -1239,6 +1240,7 @@ export function Settings() {
       <AnimatePresence>
         {showConfirmReset && (
           <motion.div
+            key="confirm-reset-modal-outer"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

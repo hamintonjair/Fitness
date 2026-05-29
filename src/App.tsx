@@ -333,7 +333,14 @@ export default function App() {
         <OfflineNotice enabled={appSettings?.allow_offline_sync} />
         <AnimatePresence mode="wait">
           {!user ? (
-            <Routes>
+            <motion.div
+              key="auth-routes"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="w-full min-h-screen flex flex-col"
+            >
+              <Routes>
               <Route path="*" element={
                 <motion.div
                   key="login"
@@ -468,8 +475,16 @@ export default function App() {
                 </motion.div>
               } />
             </Routes>
+            </motion.div>
           ) : (
-            <Routes>
+            <motion.div
+              key="app-routes"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="w-full min-h-screen flex flex-col"
+            >
+              <Routes>
               {/* Rutas Móvil (Dashboard de Usuario) */}
               <Route path="/mobile" element={<MobileLayout />}>
                 <Route element={<ProtectedMobileRoute appSettings={appSettings} />}>
@@ -507,6 +522,7 @@ export default function App() {
               
               <Route path="*" element={<Navigate to={((profile?.role as string) === 'admin' || (profile?.role as string) === 'recepcionista' || (profile?.role as string) === 'coach') ? "/" : "/mobile"} replace />} />
             </Routes>
+            </motion.div>
           )}
         </AnimatePresence>
       </div>

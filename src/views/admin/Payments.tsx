@@ -50,7 +50,6 @@ export function Payments() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800">
-              <AnimatePresence mode="popLayout">
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={i} className="animate-pulse">
@@ -64,11 +63,9 @@ export function Payments() {
                     </td>
                   </tr>
                 ) : payments.map((payment) => (
-                  <motion.tr 
+                  <tr 
                     key={payment.id} 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="hover:bg-zinc-800/30 transition-all group"
+                    className="hover:bg-zinc-800/30 transition-colors group"
                   >
                     <td className="px-8 py-6">
                       <div className="flex items-center gap-3">
@@ -97,9 +94,8 @@ export function Payments() {
                     <td className="px-8 py-6">
                       <p className="text-[10px] font-mono text-zinc-500 uppercase">{new Date(payment.created_at).toLocaleString()}</p>
                     </td>
-                  </motion.tr>
+                  </tr>
                 ))}
-              </AnimatePresence>
             </tbody>
           </table>
         </div>

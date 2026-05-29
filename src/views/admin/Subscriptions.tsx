@@ -87,7 +87,6 @@ export function Subscriptions() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800">
-              <AnimatePresence mode="popLayout">
                 {loading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <tr key={i} className="animate-pulse">
@@ -95,11 +94,9 @@ export function Subscriptions() {
                     </tr>
                   ))
                 ) : paginatedSubscriptions.map((sub) => (
-                  <motion.tr 
+                  <tr 
                     key={sub.id} 
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="hover:bg-zinc-800/30 transition-all group"
+                    className="hover:bg-zinc-800/30 transition-colors group"
                   >
                     <td className="px-8 py-6">
                       <div className="flex flex-col">
@@ -170,9 +167,8 @@ export function Subscriptions() {
                         {new Date(sub.updated_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </td>
-                  </motion.tr>
+                  </tr>
                 ))}
-              </AnimatePresence>
             </tbody>
           </table>
         </div>

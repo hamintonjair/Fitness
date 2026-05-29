@@ -360,120 +360,114 @@ export function Users() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800">
-              <AnimatePresence mode="popLayout">
-                {loading ? (
-                  Array.from({ length: 3 }).map((_, i) => (
-                    <tr key={i} className="animate-pulse">
-                      <td colSpan={5} className="px-8 py-8 h-24 bg-zinc-900/50" />
-                    </tr>
-                  ))
-                ) : filteredUsers.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-8 py-20 text-center">
-                      <p className="text-zinc-500 font-medium italic">No se encontró personal registrado</p>
+              {loading ? (
+                Array.from({ length: 3 }).map((_, i) => (
+                  <tr key={i} className="animate-pulse">
+                    <td colSpan={5} className="px-8 py-8 h-24 bg-zinc-900/50" />
+                  </tr>
+                ))
+              ) : filteredUsers.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-8 py-20 text-center">
+                    <p className="text-zinc-500 font-medium italic">No se encontró personal registrado</p>
+                  </td>
+                </tr>
+              ) : paginatedUsers.map((profile) => (
+                  <tr 
+                    key={profile.id} 
+                    className="hover:bg-zinc-800/20 transition-colors group"
+                  >
+                    <td className="px-8 py-6">
+                      <div className="flex items-center gap-4">
+                        <div className="w-14 h-14 rounded-2xl bg-zinc-800 flex items-center justify-center border border-zinc-700 overflow-hidden shadow-lg shadow-black/20">
+                          {profile.avatar_url ? (
+                            <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                          ) : (
+                            <User className="w-6 h-6 text-zinc-500" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-base font-bold text-white group-hover:text-lime-400 transition-colors">{profile.full_name || 'Staff'}</p>
+                          <p className="text-xs text-zinc-500 font-medium select-all">{profile.email}</p>
+                          {(profile.birth_date || profile.phone) && (
+                            <div className="flex flex-wrap items-center gap-2 mt-1.5 font-mono">
+                              {profile.birth_date && (
+                                <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md" title="Fecha de Nacimiento">
+                                  <Cake className="w-3 h-3 text-lime-400" />
+                                  {profile.birth_date}
+                                </span>
+                              )}
+                              {profile.phone && (
+                                <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md" title="Teléfono / Celular">
+                                  <Phone className="w-3 h-3 text-cyan-400" />
+                                  {profile.phone}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-8 py-6">
+                      <button 
+                        onClick={() => handleRoleUpdate(profile.id, profile.role)}
+                        disabled={updatingId === profile.id}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer ${
+                          profile.role === 'admin' 
+                            ? 'bg-purple-400/10 text-purple-400 border border-purple-400/20 shadow-lg shadow-purple-500/5' 
+                            : profile.role === 'coach'
+                            ? 'bg-lime-400/10 text-lime-400 border border-lime-400/20 shadow-lg shadow-lime-500/5'
+                            : 'bg-blue-400/10 text-blue-400 border border-blue-400/20 shadow-lg shadow-blue-500/5'
+                        }`}
+                      >
+                        {profile.role === 'admin' ? <ShieldCheck className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
+                        {profile.role}
+                      </button>
+                    </td>
+                    <td className="px-8 py-6">
+                      <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider bg-purple-400/10 text-purple-400 shadow-lg shadow-purple-500/5">
+                        <div className="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.6)]" />
+                        Acceso Total
+                      </div>
+                    </td>
+                    <td className="px-8 py-6">
+                      <div className="flex flex-col gap-0.5">
+                        <p className="text-sm font-mono font-bold text-zinc-200 uppercase">
+                          Permanente
+                        </p>
+                        <p className="text-[10px] text-zinc-600 uppercase font-black tracking-widest text-wrap">Equipo Interno</p>
+                      </div>
+                    </td>
+                    <td className="px-8 py-6 text-right">
+                      <div className="flex items-center justify-end gap-3">
+                        <button 
+                          onClick={() => handleViewClick(profile)}
+                          disabled={updatingId === profile.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-zinc-805 text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-650"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          Ver
+                        </button>
+                        <button 
+                          onClick={() => handleEditClick(profile)}
+                          disabled={updatingId === profile.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-600"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                          Editar
+                        </button>
+                        <button 
+                          onClick={() => handleDeleteUser(profile)}
+                          disabled={updatingId === profile.id || profile.role === 'admin'}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          Eliminar
+                        </button>
+                      </div>
                     </td>
                   </tr>
-                ) : paginatedUsers.map((profile) => (
-                    <motion.tr 
-                      key={profile.id} 
-                      layout
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95 }}
-                      className="hover:bg-zinc-800/20 transition-colors group"
-                    >
-                      <td className="px-8 py-6">
-                        <div className="flex items-center gap-4">
-                          <div className="w-14 h-14 rounded-2xl bg-zinc-800 flex items-center justify-center border border-zinc-700 overflow-hidden shadow-lg shadow-black/20">
-                            {profile.avatar_url ? (
-                              <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
-                            ) : (
-                              <User className="w-6 h-6 text-zinc-500" />
-                            )}
-                          </div>
-                          <div>
-                            <p className="text-base font-bold text-white group-hover:text-lime-400 transition-colors">{profile.full_name || 'Staff'}</p>
-                            <p className="text-xs text-zinc-500 font-medium select-all">{profile.email}</p>
-                            {(profile.birth_date || profile.phone) && (
-                              <div className="flex flex-wrap items-center gap-2 mt-1.5 font-mono">
-                                {profile.birth_date && (
-                                  <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md" title="Fecha de Nacimiento">
-                                    <Cake className="w-3 h-3 text-lime-400" />
-                                    {profile.birth_date}
-                                  </span>
-                                )}
-                                {profile.phone && (
-                                  <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md" title="Teléfono / Celular">
-                                    <Phone className="w-3 h-3 text-cyan-400" />
-                                    {profile.phone}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-8 py-6">
-                        <button 
-                          onClick={() => handleRoleUpdate(profile.id, profile.role)}
-                          disabled={updatingId === profile.id}
-                          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer ${
-                            profile.role === 'admin' 
-                              ? 'bg-purple-400/10 text-purple-400 border border-purple-400/20 shadow-lg shadow-purple-500/5' 
-                              : profile.role === 'coach'
-                              ? 'bg-lime-400/10 text-lime-400 border border-lime-400/20 shadow-lg shadow-lime-500/5'
-                              : 'bg-blue-400/10 text-blue-400 border border-blue-400/20 shadow-lg shadow-blue-500/5'
-                          }`}
-                        >
-                          {profile.role === 'admin' ? <ShieldCheck className="w-3.5 h-3.5" /> : <ShieldAlert className="w-3.5 h-3.5" />}
-                          {profile.role}
-                        </button>
-                      </td>
-                      <td className="px-8 py-6">
-                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider bg-purple-400/10 text-purple-400 shadow-lg shadow-purple-500/5">
-                          <div className="w-2 h-2 rounded-full bg-purple-400 shadow-[0_0_8px_rgba(192,132,252,0.6)]" />
-                          Acceso Total
-                        </div>
-                      </td>
-                      <td className="px-8 py-6">
-                        <div className="flex flex-col gap-0.5">
-                          <p className="text-sm font-mono font-bold text-zinc-200 uppercase">
-                            Permanente
-                          </p>
-                          <p className="text-[10px] text-zinc-600 uppercase font-black tracking-widest text-wrap">Equipo Interno</p>
-                        </div>
-                      </td>
-                      <td className="px-8 py-6 text-right">
-                        <div className="flex items-center justify-end gap-3">
-                          <button 
-                            onClick={() => handleViewClick(profile)}
-                            disabled={updatingId === profile.id}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-zinc-805 text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-650"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            Ver
-                          </button>
-                          <button 
-                            onClick={() => handleEditClick(profile)}
-                            disabled={updatingId === profile.id}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-600"
-                          >
-                            <Edit className="w-3.5 h-3.5" />
-                            Editar
-                          </button>
-                          <button 
-                            onClick={() => handleDeleteUser(profile)}
-                            disabled={updatingId === profile.id || profile.role === 'admin'}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            Eliminar
-                          </button>
-                        </div>
-                      </td>
-                    </motion.tr>
-                  ))}
-              </AnimatePresence>
+                ))}
             </tbody>
           </table>
         </div>
@@ -520,6 +514,7 @@ export function Users() {
       <AnimatePresence>
         {isModalOpen && (
           <motion.div
+            key="add-edit-member-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -641,6 +636,7 @@ export function Users() {
                 <AnimatePresence>
                   {error && (
                     <motion.div 
+                      key="users-form-error"
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
@@ -823,6 +819,7 @@ export function Users() {
       <AnimatePresence>
         {isDeleteModalOpen && userToDelete && (
           <motion.div
+            key="delete-member-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

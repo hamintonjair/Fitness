@@ -639,6 +639,7 @@ export function Clients() {
       <AnimatePresence>
         {isModalOpen && (
           <motion.div
+            key="add-edit-client-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -769,6 +770,7 @@ export function Clients() {
                 <AnimatePresence>
                   {error && (
                     <motion.div 
+                      key="clients-form-error"
                       initial={{ opacity: 0, height: 0 }}
                       animate={{ opacity: 1, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
@@ -930,6 +932,7 @@ export function Clients() {
       <AnimatePresence>
         {isDeleteModalOpen && clientToDelete && (
           <motion.div
+            key="delete-client-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -1000,6 +1003,7 @@ export function Clients() {
       <AnimatePresence>
         {isSubscriptionModalOpen && selectedClientForSubscription && (
           <motion.div
+            key="subscription-client-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

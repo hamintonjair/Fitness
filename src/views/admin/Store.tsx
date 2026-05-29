@@ -274,6 +274,158 @@ export function Store() {
     }
   }
 
+  const handlePrintTicket = (sale: any) => {
+    if (!sale) return;
+    toast('Iniciando impresión del recibo...', 'success');
+
+    const logoHtml = settings?.logo_url 
+      ? `<img src="${settings.logo_url}" alt="Logo" style="max-width: 80px; max-height: 80px; display: block; margin: 0 auto 5px auto; border-radius: 12px;" />` 
+      : '';
+    const gymName = settings?.gym_name || 'FLEXFLOW CLUB';
+    const taxIdHtml = settings?.tax_id ? `<p style="margin: 2px 0;">NIT: ${settings.tax_id}</p>` : '';
+    const phoneHtml = settings?.contact_phone ? `<p style="margin: 2px 0;">Tel: ${settings.contact_phone}</p>` : '';
+    const addressHtml = settings?.address ? `<p style="margin: 2px 0;">${settings.address}</p>` : '';
+
+    const ref = `#${sale.id?.toUpperCase() || 'TX-LOCAL'}`;
+    const fecha = formatDateTime(sale.created_at);
+    const atleta = sale.user_id 
+      ? (clients.find(c => c.id === sale.user_id)?.full_name || 'Atleta Vinculado')
+      : 'Consumo Ocasional';
+    
+    const met = sale.payment_method === 'cash' 
+      ? 'EFECTIVO' 
+      : sale.payment_method === 'transfer' 
+      ? 'TRANSFERENCIA' 
+      : 'CUENTA TAB (POR COBRAR)';
+
+    let itemsRows = '';
+    if (sale.items && sale.items.length > 0) {
+      sale.items.forEach((item: any) => {
+        itemsRows += `
+          <tr>
+            <td style="padding: 3px 0; vertical-align: top;">${item.quantity}x</td>
+            <td style="padding: 3px 0; vertical-align: top;">${item.product_name}</td>
+            <td style="padding: 3px 0; vertical-align: top; text-align: right;">$${(item.unit_price * item.quantity).toLocaleString()}</td>
+          </tr>
+        `;
+      });
+    } else {
+      itemsRows = `
+        <tr>
+          <td style="padding: 3px 0;">1x</td>
+          <td style="padding: 3px 0;">Consumo Cafetería</td>
+          <td style="padding: 3px 0; text-align: right;">$${Number(sale.total_amount).toLocaleString()}</td>
+        </tr>
+      `;
+    }
+
+    const total = Number(sale.total_amount).toLocaleString();
+    const estado = sale.payment_status === 'paid' ? 'PAGADO COMPLETO' : 'SALDO POR PAGAR (TAB)';
+
+    const htmlContent = `
+      <html>
+        <head>
+          <title>Imprimir Ticket</title>
+          <style>
+            @page {
+              size: auto;
+              margin: 0;
+            }
+            body {
+              margin: 0;
+              padding: 4mm 2mm;
+              width: 72mm;
+              background: #ffffff;
+              color: #000000;
+              font-family: 'Courier New', Courier, monospace;
+              font-size: 11px;
+              line-height: 1.4;
+            }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+            }
+            th, td {
+              font-size: 10px;
+            }
+          </style>
+        </head>
+        <body>
+          <div style="text-align: center; margin-bottom: 10px; border-bottom: 1px dashed #000; padding-bottom: 10px;">
+            ${logoHtml}
+            <h2 style="font-size: 14px; font-weight: bold; margin: 0 0 5px 0; letter-spacing: 0.5px;">${gymName}</h2>
+            <p style="font-size: 8px; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">TIENDA Y CAFETERÍA DEPORTIVA</p>
+            ${taxIdHtml}
+            ${phoneHtml}
+            ${addressHtml}
+          </div>
+          
+          <div style="font-size: 10px; margin-bottom: 10px; border-bottom: 1px dashed #000; padding-bottom: 8px;">
+            <p style="margin: 2px 0;"><b>REF:</b> ${ref}</p>
+            <p style="margin: 2px 0;"><b>FECHA:</b> ${fecha}</p>
+            <p style="margin: 2px 0;"><b>ATLETA:</b> ${atleta}</p>
+            <p style="margin: 2px 0;"><b>MÉTODO:</b> ${met}</p>
+          </div>
+
+          <table style="border-bottom: 1px dashed #000; margin-bottom: 10px; padding-bottom: 8px;">
+            <thead>
+              <tr style="border-bottom: 1px dashed #000;">
+                <th style="text-align: left; padding: 3px 0;">CANT.</th>
+                <th style="text-align: left; padding: 3px 0;">PRODUCTO</th>
+                <th style="text-align: right; padding: 3px 0;">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${itemsRows}
+            </tbody>
+          </table>
+
+          <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; margin-top: 6px;">
+            <span>NETO TOTAL:</span>
+            <span>$${total} COP</span>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; font-size: 9px; margin-top: 4px; text-transform: uppercase;">
+            <span>ESTADO:</span>
+            <span>${estado}</span>
+          </div>
+
+          <div style="text-align: center; margin-top: 20px; border-top: 1px dashed #000; padding-top: 10px; font-size: 8px;">
+            <p style="font-weight: bold; margin: 2px 0;">¡GRACIAS POR TU COMPRA!</p>
+            <p style="margin: 2px 0 0 0; font-style: italic;">FlexFlow - Potenciando tu Rendimiento de Campeones</p>
+          </div>
+        </body>
+      </html>
+    `;
+
+    const iframe = document.createElement('iframe');
+    iframe.style.position = 'fixed';
+    iframe.style.right = '0';
+    iframe.style.bottom = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = '0';
+    document.body.appendChild(iframe);
+
+    const doc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (doc) {
+      doc.write(htmlContent);
+      doc.close();
+      
+      setTimeout(() => {
+        try {
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } catch(e) {
+          console.error('Print failed:', e);
+        }
+        setTimeout(() => {
+          document.body.removeChild(iframe);
+        }, 1500);
+      }, 500);
+    }
+  };
+
   // Cart operations
   const addToCart = (product: any) => {
     if (product.stock <= 0) {
@@ -2157,6 +2309,7 @@ export function Store() {
       <AnimatePresence>
         {isProductModalOpen && (
           <motion.div
+            key="add-edit-product-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -2378,6 +2531,7 @@ export function Store() {
       <AnimatePresence>
         {confirmModal.isOpen && (
           <motion.div
+            key="confirm-action-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -2425,6 +2579,7 @@ export function Store() {
       <AnimatePresence>
         {checkoutTabModalOpen && selectedTabClient && (
           <motion.div
+            key="checkout-tab-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -2528,6 +2683,7 @@ export function Store() {
       <AnimatePresence>
         {viewTicketModalOpen && selectedHistorySale && (
           <motion.div
+            key="view-ticket-modal"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -2614,12 +2770,7 @@ export function Store() {
 
                 <button
                   type="button"
-                  onClick={() => {
-                    toast('Iniciando impresión del recibo...', 'success');
-                    setTimeout(() => {
-                      window.print();
-                    }, 250);
-                  }}
+                  onClick={() => handlePrintTicket(selectedHistorySale)}
                   className="w-full bg-lime-400 hover:bg-lime-500 text-black py-3.5 rounded-2xl font-black uppercase text-xs tracking-widest transition-all cursor-pointer shadow-xl shadow-lime-400/10 flex items-center justify-center gap-2"
                 >
                   <Printer className="w-4 h-4" />
@@ -2630,79 +2781,6 @@ export function Store() {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* SECCIÓN OCULTA EN PANTALLA, EXCLUSIVA PARA IMPRESIÓN FÍSICA DE UN TICKET TÉRMICO */}
-      {selectedHistorySale && (
-        <div id="print-area">
-          <div style={{ textAlign: 'center', marginBottom: '10px', borderBottom: '1px dashed #000', paddingBottom: '10px' }}>
-            {settings?.logo_url && (
-              <img src={settings.logo_url} alt="Logo" style={{ maxWidth: '80px', maxHeight: '80px', marginBottom: '5px' }} />
-            )}
-            <h2 style={{ fontSize: '15px', fontWeight: 'bold', margin: '0 0 5px 0', letterSpacing: '1px' }}>{settings?.gym_name || 'FLEXFLOW CLUB'}</h2>
-            <p style={{ fontSize: '8px', margin: 0, textTransform: 'uppercase', letterSpacing: '0.5px' }}>TIENDA Y CAFETERÍA DEPORTIVA</p>
-            {settings?.tax_id && <p style={{ fontSize: '8px', margin: '2px 0 0 0' }}>NIT: {settings.tax_id}</p>}
-            {settings?.contact_phone && <p style={{ fontSize: '8px', margin: '2px 0 0 0' }}>Tel: {settings.contact_phone}</p>}
-            {settings?.address && <p style={{ fontSize: '8px', margin: '2px 0 0 0' }}>{settings.address}</p>}
-          </div>
-          
-          <div style={{ fontSize: '10px', marginBottom: '10px', borderBottom: '1px dashed #000', paddingBottom: '8px' }}>
-            <p style={{ margin: '2px 0' }}><b>REF:</b> #{selectedHistorySale.id?.toUpperCase() || 'TX-LOCAL'}</p>
-            <p style={{ margin: '2px 0' }}><b>FECHA:</b> {formatDateTime(selectedHistorySale.created_at)}</p>
-            <p style={{ margin: '2px 0' }}><b>ATLETA:</b> {
-              selectedHistorySale.user_id 
-                ? (clients.find(c => c.id === selectedHistorySale.user_id)?.full_name || 'Atleta Vinculado')
-                : 'Consumo Ocasional'
-            }</p>
-            <p style={{ margin: '2px 0' }}><b>MÉTODO:</b> {
-              selectedHistorySale.payment_method === 'cash' 
-                ? 'EFECTIVO' 
-                : selectedHistorySale.payment_method === 'transfer' 
-                ? 'TRANSFERENCIA' 
-                : 'CUENTA TAB (POR COBRAR)'
-            }</p>
-          </div>
-
-          <table style={{ width: '100%', fontSize: '10px', borderCollapse: 'collapse', borderBottom: '1px dashed #000', paddingBottom: '8px', marginBottom: '10px' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px dashed #000' }}>
-                <th style={{ textAlign: 'left', padding: '3px 0' }}>CANT.</th>
-                <th style={{ textAlign: 'left', padding: '3px 0' }}>PRODUCTO</th>
-                <th style={{ textAlign: 'right', padding: '3px 0' }}>TOTAL</th>
-              </tr>
-            </thead>
-            <tbody>
-              {selectedHistorySale.items?.map((item: any, idx: number) => (
-                <tr key={idx}>
-                  <td style={{ padding: '3px 0', verticalAlign: 'top' }}>{item.quantity}x</td>
-                  <td style={{ padding: '3px 0', verticalAlign: 'top' }}>{item.product_name}</td>
-                  <td style={{ textAlign: 'right', padding: '3px 0', verticalAlign: 'top' }}>${(item.unit_price * item.quantity).toLocaleString()}</td>
-                </tr>
-              )) || (
-                <tr>
-                  <td style={{ padding: '3px 0' }}>1x</td>
-                  <td style={{ padding: '3px 0' }}>Consumo Cafetería</td>
-                  <td style={{ textAlign: 'right', padding: '3px 0' }}>${Number(selectedHistorySale.total_amount).toLocaleString()}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', fontSize: '12px', marginTop: '6px' }}>
-            <span>NETO TOTAL:</span>
-            <span>${Number(selectedHistorySale.total_amount).toLocaleString()} COP</span>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9px', marginTop: '4px', textTransform: 'uppercase' }}>
-            <span>ESTADO:</span>
-            <span>{selectedHistorySale.payment_status === 'paid' ? 'PAGADO COMPLETE' : 'SALDO POR PAGAR (TAB)'}</span>
-          </div>
-
-          <div style={{ textAlign: 'center', marginTop: '20px', borderTop: '1px dashed #000', paddingTop: '10px', fontSize: '8px' }}>
-            <p style={{ fontWeight: 'bold', margin: '2px 0' }}>¡GRACIAS POR TU COMPRA!</p>
-            <p style={{ margin: '2px 0 0 0', fontStyle: 'italic' }}>FlexFlow - Potenciando tu Rendimiento de Campeones</p>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
