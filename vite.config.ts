@@ -66,22 +66,6 @@ export default defineConfig(({ mode }) => {
               type: 'image/png',
               purpose: 'maskable'
             }
-          ],
-          screenshots: [
-            {
-              src: '/pwa-screenshot-narrow.png',
-              sizes: '1080x1920',
-              type: 'image/png',
-              form_factor: 'narrow',
-              label: 'Fitness Mobile'
-            },
-            {
-              src: '/pwa-screenshot-wide.png',
-              sizes: '1920x1080',
-              type: 'image/png',
-              form_factor: 'wide',
-              label: 'Fitness Desktop'
-            }
           ]
         },
         workbox: {
