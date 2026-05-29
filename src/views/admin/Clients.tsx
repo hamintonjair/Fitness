@@ -566,26 +566,26 @@ export function Clients() {
                           <button 
                             onClick={() => handleViewClick(profile)}
                             disabled={updatingId === profile.id}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-zinc-805 text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-650"
+                            className="inline-flex items-center justify-center p-2 rounded-xl transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-zinc-805 text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-650"
+                            title="Ver"
                           >
-                            <Eye className="w-3.5 h-3.5" />
-                            Ver
+                            <Eye className="w-4 h-4" />
                           </button>
                           <button 
                             onClick={() => handleEditClick(profile)}
                             disabled={updatingId === profile.id}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-600"
+                            className="inline-flex items-center justify-center p-2 rounded-xl transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-700 hover:border-zinc-600"
+                            title="Editar"
                           >
-                            <Edit className="w-3.5 h-3.5" />
-                            Editar
+                            <Edit className="w-4 h-4" />
                           </button>
                           <button 
                             onClick={() => handleDeleteClient(profile)}
                             disabled={updatingId === profile.id}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
+                            className="inline-flex items-center justify-center p-2 rounded-xl transition-all hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20"
+                            title="Eliminar"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                            Eliminar
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
