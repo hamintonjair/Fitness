@@ -33,17 +33,16 @@ import { routineService } from '../../services/routineService';
 import { metricsService } from '../../services/metricsService';
 import { adminService } from '../../services/adminService';
 import { supabase } from '../../lib/supabase';
+import { useToastStore } from '../../store/useToastStore';
 
 type SettingsTab = 'general' | 'appearance' | 'notifications' | 'security' | 'mobile' | 'advanced';
 
 export function Settings() {
+  const toast = useToastStore((s) => s.show);
   const [activeTab, setActiveTab] = useState<SettingsTab>('general');
   const [config, setConfig] = useState<SystemSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
-  const [showToast, setShowToast] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string>('');
-  const [toastType, setToastType] = useState<'success' | 'error' | 'warning'>('success');
   const [showConfirmReset, setShowConfirmReset] = useState<boolean>(false);
   const [resettingStats, setResettingStats] = useState<boolean>(false);
 
@@ -167,12 +166,7 @@ export function Settings() {
   }, []);
 
   const triggerToast = (message: string, type: 'success' | 'error' | 'warning' = 'success') => {
-    setToastMessage(message);
-    setToastType(type);
-    setShowToast(true);
-    setTimeout(() => {
-      setShowToast(false);
-    }, 4000);
+    toast(message, type);
   };
 
   const handleSave = async () => {
@@ -321,32 +315,6 @@ export function Settings() {
 
   return (
     <div className="space-y-8 pb-24">
-      {/* Toast Alert */}
-      <AnimatePresence>
-        {showToast && (
-          <motion.div
-            key="settings-local-toast"
-            initial={{ opacity: 0, y: -50, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-6 py-4 rounded-2xl border shadow-2xl ${
-              toastType === 'success' 
-                ? 'bg-zinc-900 border-lime-500/30 text-lime-400' 
-                : toastType === 'error'
-                ? 'bg-zinc-900 border-red-500/30 text-red-400'
-                : 'bg-zinc-900 border-amber-500/30 text-amber-400'
-            }`}
-          >
-            {toastType === 'success' ? (
-              <Check className="w-5 h-5 shrink-0" />
-            ) : (
-              <AlertTriangle className="w-5 h-5 shrink-0" />
-            )}
-            <span className="text-xs font-black uppercase tracking-wider">{toastMessage}</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Header with Save Button to ensure visibility in all views / screen sizes */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-zinc-950/40 pb-6 border-b border-zinc-850/60">
         <div className="space-y-1">
