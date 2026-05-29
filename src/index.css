@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@theme {
+  --animate-spin-slow: spin 8s linear infinite;
+  --color-lime-400: #a3e635;
+  --color-lime-500: #84cc16;
+}
+
+@media print {
+  /* Hide all of the main app content during printing */
+  body * {
+    visibility: hidden;
+  }
+  /* Unhide the thermal ticket element and its descendants */
+  #print-area, #print-area * {
+    visibility: visible;
+  }
+  /* Clean receipt thermal printing viewport settings */
+  #print-area {
+    visibility: visible;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 72mm;
+    margin: 0 auto;
+    padding: 4mm 2mm;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  /* Remove page margin noise (no URL headers, feet, or page numbers) */
+  @page {
+    size: auto;
+    margin: 0;
+  }
+}

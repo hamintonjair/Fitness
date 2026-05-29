@@ -1,0 +1,8 @@
+{
+  "name": "FlexFlow Pro SaaS",
+  "description": "Plataforma Fitness integral con modelo de negocio SaaS, gestión de entrenamientos avanzados y control de suscripciones.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
