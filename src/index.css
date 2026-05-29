@@ -6,6 +6,11 @@
   --color-lime-500: #84cc16;
 }
 
+/* Hide print-area strictly from screen layout */
+#print-area {
+  display: none !important;
+}
+
 @media print {
   /* Hide all of the main app content during printing */
   body * {
@@ -17,6 +22,7 @@
   }
   /* Clean receipt thermal printing viewport settings */
   #print-area {
+    display: block !important;
     visibility: visible;
     position: absolute;
     left: 0;

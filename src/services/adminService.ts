@@ -1209,18 +1209,13 @@ export const adminService = {
     // Try to decrement stock using RPC, if not found or fails, do safe direct decrement
     for (const item of sale.items) {
       try {
-        const { error: rpcError } = await supabase.rpc('decrement_product_stock2', {
+        const { error: rpcError } = await supabase.rpc('decrement_product_stock', {
           product_id: item.product_id,
           qty_to_dec: item.quantity
         });
         
-        // If RPC key not resolved/missing, fallback directly
         if (rpcError) {
-          const { error: rpcErrorOrig } = await supabase.rpc('decrement_product_stock', {
-            product_id: item.product_id,
-            qty_to_dec: item.quantity
-          });
-          if (rpcErrorOrig) throw rpcErrorOrig;
+          throw rpcError;
         }
       } catch (err) {
         console.warn('⚡ Fallback Stock: executing inline stock subtraction for', item.product_name);
