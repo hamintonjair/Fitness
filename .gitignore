@@ -23,9 +23,30 @@ android/app/*.iml
 !debug.keystore
 
 # Capacitor specific Android ignores
+android/app/build/
+android/.gradle/
+android/local.properties
+android/captures/
+android/.externalNativeBuild
+android/.cxx
+android/*.iml
+android/app/*.iml
 android/app/src/main/assets/public/
 android/app/src/main/res/drawable/splash.png
 android/app/src/main/res/mipmap-*
 android/app/src/main/res/drawable-land-*
 android/app/src/main/res/drawable-port-*
 android/app/src/main/res/drawable-night/
+
+# iOS
+ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png
+ios/App/App/Assets.xcassets/Splash.imageset/*.png
+ios/App/App/public/
+ios/App/Pods/
+ios/App/.xcworkspace/
+ios/App/build/
+ios/App/CapApp-SPM/
+DerivedData/
+*.moved-aside
+*.xcuserstate
+*.xcworkspace

@@ -200,3 +200,29 @@ npx cap open android
 ```
 
 > **Nota sobre Gradle**: Si Android Studio solicita actualizar el **Android Gradle Plugin (AGP)**, se recomienda seguir los pasos del asistente de actualización para mantener la compatibilidad con las últimas herramientas de compilación de Google.
+
+---
+
+## 🍏 Despliegue en iOS (vía Codemagic)
+
+Dado que la compilación de iOS requiere macOS, utilizamos **Codemagic** para generar los archivos `.ipa` o compilar para simuladores desde la nube.
+
+### 1. Configuración de Recursos
+Para generar los iconos y pantallas de carga de iOS:
+
+```bash
+npx @capacitor/assets generate --ios
+```
+
+### 2. Sincronización
+```bash
+npm run build
+npx cap sync ios
+```
+
+### 3. Codemagic Workflow
+1. Sube tus cambios a GitHub (asegúrate de incluir la carpeta `/ios`).
+2. En [Codemagic](https://codemagic.io/), añade un nuevo catálogo y selecciona tu repositorio.
+3. Configura el tipo de proyecto como **Capacitor**.
+4. En los ajustes de compilación, selecciona **iOS** como plataforma de destino.
+5. Puedes configurar certificados de Apple si deseas distribuir la app en TestFlight o la App Store.
