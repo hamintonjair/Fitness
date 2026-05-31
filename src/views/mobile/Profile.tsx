@@ -5,7 +5,7 @@ import { metricsService, BodyMetric } from '../../services/metricsService';
 import { settingsService } from '../../services/settingsService';
 import { routineService } from '../../services/routineService';
 import { billingService, Payment, Subscription } from '../../services/billingService';
-import { User, Settings, TrendingUp, Calendar, Plus, Scale, Target, Activity, CreditCard, ChevronRight, AlertTriangle, LogOut, Check, X, Clock, Flame, HelpCircle, ClipboardList } from 'lucide-react';
+import { User, Settings, TrendingUp, Calendar, Plus, Scale, Target, Activity, CreditCard, ChevronRight, AlertTriangle, LogOut, Check, X, Clock, Flame, HelpCircle, ClipboardList, Sun, Moon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { LineChart, Line, ResponsiveContainer, YAxis, Tooltip, XAxis } from 'recharts';
 import { useNavigate } from 'react-router-dom';
@@ -30,6 +30,19 @@ export function Profile() {
   
   const [newWeight, setNewWeight] = useState('');
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [mobileTheme, setMobileTheme] = useState<string>(() => {
+    return localStorage.getItem('flexflow-mobile-theme-mode') || 'dark';
+  });
+
+  useEffect(() => {
+    const onMobileThemeChanged = (e: any) => {
+      setMobileTheme(e.detail || localStorage.getItem('flexflow-mobile-theme-mode') || 'dark');
+    };
+    window.addEventListener('mobile-theme-changed', onMobileThemeChanged);
+    return () => {
+      window.removeEventListener('mobile-theme-changed', onMobileThemeChanged);
+    };
+  }, []);
   
   const [healthData, setHealthData] = useState({
     height: profile?.height_cm || '',
@@ -230,26 +243,48 @@ export function Profile() {
             </p>
           </div>
         </div>
-        <div className="relative">
+        <div className="flex items-center gap-2">
+          {/* Botón de alternancia de tema independiente para la App Móvil */}
           <button 
-            onClick={handleSettingsClick}
-            className="p-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-zinc-500 hover:text-white transition-colors"
+            onClick={() => {
+              const current = localStorage.getItem('flexflow-mobile-theme-mode') || 'dark';
+              const next = current === 'light' ? 'dark' : 'light';
+              localStorage.setItem('flexflow-mobile-theme-mode', next);
+              window.dispatchEvent(new CustomEvent('mobile-theme-changed', { detail: next }));
+              setMobileTheme(next);
+            }}
+            className="p-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-zinc-500 hover:text-white transition-colors flex items-center justify-center cursor-pointer"
+            title="Alternar Tema Claro/Oscuro"
+            type="button"
           >
-            <Settings className="w-5 h-5" />
-          </button>
-          
-          <AnimatePresence>
-            {showBlockedMsg && (
-              <motion.div 
-                initial={{ opacity: 0, y: 10, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                className="absolute right-0 top-14 w-48 bg-red-500 text-white p-3 rounded-xl text-[9px] font-black uppercase tracking-widest shadow-xl shadow-red-500/20 z-50 text-center leading-tight"
-              >
-                Edición deshabilitada por administración
-              </motion.div>
+            {mobileTheme === 'light' ? (
+              <Moon className="w-5 h-5 text-indigo-500 fill-indigo-500/10" />
+            ) : (
+              <Sun className="w-5 h-5 text-amber-400 fill-amber-400/20" />
             )}
-          </AnimatePresence>
+          </button>
+
+          <div className="relative">
+            <button 
+              onClick={handleSettingsClick}
+              className="p-3 bg-zinc-900 border border-zinc-800 rounded-2xl text-zinc-500 hover:text-white transition-colors"
+            >
+              <Settings className="w-5 h-5" />
+            </button>
+            
+            <AnimatePresence>
+              {showBlockedMsg && (
+                <motion.div 
+                  initial={{ opacity: 0, y: 10, scale: 0.9 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  className="absolute right-0 top-14 w-48 bg-red-500 text-white p-3 rounded-xl text-[9px] font-black uppercase tracking-widest shadow-xl shadow-red-500/20 z-50 text-center leading-tight"
+                >
+                  Edición deshabilitada por administración
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </div>
 

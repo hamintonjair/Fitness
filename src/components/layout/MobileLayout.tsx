@@ -24,6 +24,9 @@ export function MobileLayout() {
   );
   const { isActive } = useWorkoutStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [mobileTheme, setMobileTheme] = useState<string>(() => {
+    return localStorage.getItem("flexflow-mobile-theme-mode") || "dark";
+  });
 
   useEffect(() => {
     settingsService.getSettings().then(setSettings);
@@ -36,9 +39,15 @@ export function MobileLayout() {
     };
     window.addEventListener("mobile-modal-state", onModalStateChanged);
 
+    const onMobileThemeChanged = (e: any) => {
+      setMobileTheme(e.detail || localStorage.getItem("flexflow-mobile-theme-mode") || "dark");
+    };
+    window.addEventListener("mobile-theme-changed", onMobileThemeChanged);
+
     return () => {
       window.removeEventListener("app-settings-changed", onSettingsChanged);
       window.removeEventListener("mobile-modal-state", onModalStateChanged);
+      window.removeEventListener("mobile-theme-changed", onMobileThemeChanged);
     };
   }, []);
 
@@ -56,20 +65,39 @@ export function MobileLayout() {
   let bgClass = "bg-black";
   let bgInlineStyle: any = {};
 
-  if (settings?.background_style === "pure_black") {
-    bgClass = "bg-[#000000]";
-  } else if (settings?.background_style === "coal_vignette") {
-    bgInlineStyle = {
-      background: "radial-gradient(circle at center, #121215 0%, #000000 100%)",
-    };
-  } else if (settings?.background_style === "brand_glow") {
-    bgInlineStyle = {
-      background: `radial-gradient(circle at 50% 100%, ${primaryColor}13 0%, #000000 85%)`,
-    };
-  } else if (settings?.background_style === "brand_aurora") {
-    bgInlineStyle = {
-      background: `linear-gradient(180deg, ${primaryColor}06 0%, #000000 70%, ${primaryColor}0a 100%)`,
-    };
+  if (mobileTheme === "light") {
+    bgClass = "bg-zinc-50";
+    if (settings?.background_style === "pure_black") {
+      bgClass = "bg-white";
+    } else if (settings?.background_style === "coal_vignette") {
+      bgInlineStyle = {
+        background: "radial-gradient(circle at center, #f4f4f5 0%, #e4e4e7 100%)",
+      };
+    } else if (settings?.background_style === "brand_glow") {
+      bgInlineStyle = {
+        background: `radial-gradient(circle at 50% 100%, ${primaryColor}13 0%, #fafafa 85%)`,
+      };
+    } else if (settings?.background_style === "brand_aurora") {
+      bgInlineStyle = {
+        background: `linear-gradient(180deg, ${primaryColor}0a 0%, #fafafa 70%, ${primaryColor}15 100%)`,
+      };
+    }
+  } else {
+    if (settings?.background_style === "pure_black") {
+      bgClass = "bg-[#000000]";
+    } else if (settings?.background_style === "coal_vignette") {
+      bgInlineStyle = {
+        background: "radial-gradient(circle at center, #121215 0%, #000000 100%)",
+      };
+    } else if (settings?.background_style === "brand_glow") {
+      bgInlineStyle = {
+        background: `radial-gradient(circle at 50% 100%, ${primaryColor}13 0%, #000000 85%)`,
+      };
+    } else if (settings?.background_style === "brand_aurora") {
+      bgInlineStyle = {
+        background: `linear-gradient(180deg, ${primaryColor}06 0%, #000000 70%, ${primaryColor}0a 100%)`,
+      };
+    }
   }
 
   const allLinks = [];
@@ -137,7 +165,7 @@ export function MobileLayout() {
 
   return (
     <div
-      className={`min-h-screen ${bgClass} text-white font-sans flex flex-col relative transition-all duration-700 overflow-hidden`}
+      className={`min-h-screen ${bgClass} ${mobileTheme === "light" ? "light-theme" : ""} text-white font-sans flex flex-col relative transition-all duration-700 overflow-hidden`}
       style={bgInlineStyle}
     >
       <ToastContainer />

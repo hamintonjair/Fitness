@@ -6,6 +6,154 @@
   --color-lime-500: #84cc16;
 }
 
+/* 🎨 HIGH-CONTRAST LIGHT THEME SYSTEM FOR MOBILE ATLETAS */
+.light-theme {
+  /* Color theme override variables */
+  --color-zinc-950: #fafafb; /* zinc-50 clean background */
+  --color-zinc-900: #f4f4f6; /* zinc-100 cards */
+  --color-zinc-850: #e4e4e7; /* zinc-200 dividers */
+  --color-zinc-800: #e4e4e7; /* zinc-200 borders */
+  --color-zinc-700: #d4d4d8; /* zinc-300 elements */
+  --color-zinc-650: #a1a1aa; /* zinc-405 placeholder */
+  --color-zinc-600: #71717a; /* zinc-500 muted text */
+  --color-zinc-500: #52525b; /* zinc-600 subtext */
+  --color-zinc-400: #3f3f46; /* zinc-700 secondary-rich text */
+  --color-zinc-300: #27272a; /* zinc-800 text */
+  --color-zinc-200: #18181b; /* zinc-900 rich text */
+  --color-zinc-100: #09090b; /* zinc-950 thick text */
+
+  /* Reverse basic text and page canvases */
+  --color-black: #ffffff; /* canvas backgrounds */
+  --color-white: #0a0a0c; /* primary core text labels */
+
+  /* Elevate Brand Primary Color contrast on bright white backgrounds */
+  --color-lime-400: #16a34a; /* High contrast energetic green */
+  --color-lime-500: #15803d; /* Muted hover green */
+}
+
+/* Specific background overrides when elements are in Light Theme */
+.light-theme .bg-\[\#0A0A0F\],
+.light-theme .bg-\[\#07070A\],
+.light-theme .bg-\[\#0C0C12\],
+.light-theme .bg-\[\#0C0C0E\],
+.light-theme .bg-\[\#0D0D15\],
+.light-theme .bg-\[\#121214\],
+.light-theme .bg-\[\#11111A\],
+.light-theme .bg-\[\#0E0E16\],
+.light-theme .bg-black,
+.light-theme .bg-zinc-950 {
+  background-color: #fafafc !important;
+}
+
+/* Cards & Elevated Containers */
+.light-theme .bg-\[\#151520\],
+.light-theme .bg-zinc-900,
+.light-theme .dark\:bg-zinc-900,
+.light-theme .bg-zinc-900\/50,
+.light-theme .bg-zinc-900\/85,
+.light-theme .bg-zinc-900\/80,
+.light-theme .bg-zinc-900\/90 {
+  background-color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Semi-transparent/Blurs */
+.light-theme .bg-\[\#0D0D15\]\/95,
+.light-theme .bg-\[\#0D0D15\]\/80,
+.light-theme .bg-\[\#0C0C12\]\/80,
+.light-theme .bg-\[\#0A0A0F\]\/80,
+.light-theme .bg-\[\#151520\]\/50 {
+  background-color: rgba(250, 250, 252, 0.95) !important;
+  border-color: #e4e4e7 !important;
+}
+
+/* Dividers & Borders */
+.light-theme .border-white\/5,
+.light-theme .border-white\/10,
+.light-theme .border-zinc-800\/60,
+.light-theme .border-zinc-900\/65,
+.light-theme .border-zinc-900\/60,
+.light-theme .border-zinc-900\/80,
+.light-theme .border-zinc-800,
+.light-theme .border-zinc-900 {
+  border-color: #e4e4e7 !important;
+}
+
+/* Global text elements contrast */
+.light-theme .text-zinc-500,
+.light-theme .text-zinc-650 {
+  color: #52525b !important;
+}
+.light-theme .text-zinc-400 {
+  color: #3f3f46 !important;
+}
+.light-theme .text-zinc-350,
+.light-theme .text-zinc-300 {
+  color: #18181b !important;
+}
+.light-theme .text-white {
+  color: #09090b !important;
+}
+
+/* Headings and generic typography override to dark color for crisp contrast */
+.light-theme h1,
+.light-theme h2,
+.light-theme h3,
+.light-theme h4,
+.light-theme h5,
+.light-theme h6,
+.light-theme p,
+.light-theme span,
+.light-theme label,
+.light-theme .text-zinc-100,
+.light-theme .text-zinc-200 {
+  color: #09090b !important;
+}
+
+/* Exclude specific accents that should preserve their color (eg. pinks, greens, values) */
+.light-theme .text-lime-400,
+.light-theme .text-emerald-400,
+.light-theme .text-emerald-500,
+.light-theme .text-indigo-400,
+.light-theme .text-pink-500,
+.light-theme .text-red-500,
+.light-theme .text-amber-500,
+.light-theme .text-purple-400,
+.light-theme .text-sky-400 {
+  color: inherit !important;
+}
+
+/* Ensure original styles logic fallback if they have specific class definitions */
+.light-theme h1.text-lime-400,
+.light-theme p.text-lime-400,
+.light-theme span.text-lime-400,
+.light-theme p.text-emerald-500,
+.light-theme span.text-emerald-500,
+.light-theme p.text-indigo-400,
+.light-theme span.text-indigo-400,
+.light-theme p.text-amber-500,
+.light-theme span.text-amber-500,
+.light-theme p.text-red-500,
+.light-theme span.text-red-500,
+.light-theme p.text-pink-500,
+.light-theme span.text-pink-500 {
+  color: inherit !important;
+}
+
+/* Inputs and selectors in light mode */
+.light-theme input,
+.light-theme select,
+.light-theme textarea {
+  background-color: #fafafc !important;
+  color: #09090b !important;
+  border-color: #d4d4d8 !important;
+}
+.light-theme input::placeholder,
+.light-theme textarea::placeholder {
+  color: #a1a1aa !important;
+}
+
 /* Hide print-area strictly from screen layout */
 #print-area {
   display: none !important;
