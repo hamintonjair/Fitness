@@ -33,9 +33,9 @@ ios/App/App/capacitor.config.json
 ios/App/App/config.xml
 ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png
 ios/App/App/Assets.xcassets/Splash.imageset/*.png
-ios/App/.xcworkspace/
 ios/App/build/
 ios/App/Pods/
+ios/App/.xcworkspace/
 ios/App/App.xcodeproj/project.xcworkspace/
 ios/App/App.xcodeproj/xcuserdata/
 DerivedData/

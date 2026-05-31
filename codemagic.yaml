@@ -24,8 +24,15 @@ workflows:
           npm run build
       - name: Capacitor Sync
         script: |
-          # Force Capacitor to use SPM by skipping pod install
-          npx cap sync ios --no-pod-install
+          echo "Checking iOS project structure..."
+          ls -la ios/App
+          if [ -d "ios/App/CapApp-SPM" ]; then
+            echo "SPM directory found. Running sync..."
+            npx cap sync ios
+          else
+            echo "SPM directory NOT found. Push might be incomplete."
+            exit 1
+          fi
       - name: Build iOS App
         script: |
           cd ios/App
