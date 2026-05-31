@@ -8,7 +8,6 @@ workflows:
         - app_vars
       node: latest
       xcode: latest
-      cocoapods: default
     triggering:
       events:
         - push
@@ -25,12 +24,12 @@ workflows:
           npm run build
       - name: Capacitor Sync
         script: |
+          # Ensure we specifically target iOS and detect SPM
           npx cap sync ios
       - name: Build iOS App
         script: |
-          # Nota: Esta es una compilación de prueba (build). 
-          # Para generar un .ipa firmado para App Store, se necesitan certificados de Apple en Codemagic.
           cd ios/App
-          xcodebuild build -scheme App -archivePath build/App.xcarchive -allowProvisioningUpdates -destination 'generic/platform=iOS'
+          # Build using the Xcode project directly (SPM mode)
+          xcodebuild build -project App.xcodeproj -scheme App -archivePath build/App.xcarchive -allowProvisioningUpdates -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
     artifacts:
       - ios/App/build/App.xcarchive

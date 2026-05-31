@@ -221,8 +221,8 @@ npx cap sync ios
 ```
 
 ### 3. Codemagic Workflow
-1. Sube tus cambios a GitHub (asegúrate de incluir la carpeta `/ios`).
+1. Sube tus cambios a GitHub. **Asegúrate de incluir la carpeta `/ios`**, especialmente los archivos dentro de `ios/App/CapApp-SPM`.
 2. En [Codemagic](https://codemagic.io/), añade un nuevo catálogo y selecciona tu repositorio.
-3. Configura el tipo de proyecto como **Capacitor**.
-4. En los ajustes de compilación, selecciona **iOS** como plataforma de destino.
-5. Puedes configurar certificados de Apple si deseas distribuir la app en TestFlight o la App Store.
+3. Selecciona el archivo `codemagic.yaml` para la configuración.
+4. En los ajustes de compilación (Environment Variables), asegúrate de crear el grupo `app_vars` si vas a añadir claves de API (como `VITE_SUPABASE_ANON_KEY`).
+5. La compilación se ejecutará usando **Swift Package Manager (SPM)**, evitando errores de CocoaPods.
