@@ -20,8 +20,8 @@ export default defineConfig(({ mode }) => {
         },
         includeAssets: ['favicon.ico', 'robots.txt', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-screenshot-narrow.png', 'pwa-screenshot-wide.png'],
         manifest: {
-          name: 'Fitness',
-          short_name: 'Fitness',
+          name: 'Fitness Pro',
+          short_name: 'Fitness Pro',
           description: 'Tu asistente personal de entrenamiento y nutrición offline-first.',
           start_url: '/',
           id: '/',
