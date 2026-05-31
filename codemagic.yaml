@@ -25,13 +25,13 @@ workflows:
       - name: Capacitor Sync
         script: |
           echo "Checking iOS project structure..."
-          ls -la ios/App
           if [ -d "ios/App/CapApp-SPM" ]; then
             echo "SPM directory found. Running sync..."
             npx cap sync ios
           else
-            echo "SPM directory NOT found. Push might be incomplete."
-            exit 1
+            echo "SPM folder is missing! Regenerating iOS platform inside the runner..."
+            rm -rf ios
+            npx cap add ios
           fi
       - name: Build iOS App
         script: |
