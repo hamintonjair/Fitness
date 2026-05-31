@@ -10,11 +10,18 @@ import {
   CreditCard,
   UserCheck,
   Coffee,
-  Cake
+  Cake,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { settingsService } from '../../services/settingsService';
 import { useAuthStore } from '../../store/useAuthStore';
+
+interface SidebarProps {
+  collapsed: boolean;
+  setCollapsed: (collapsed: boolean) => void;
+}
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
@@ -29,7 +36,7 @@ const navigation = [
   { name: 'Cumpleaños', href: '/birthdays', icon: Cake, roles: ['admin', 'recepcionista', 'coach'] },
 ];
 
-export function Sidebar() {
+export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
   const { profile } = useAuthStore();
   const [gymName, setGymName] = useState('Fitness Admin');
   const [logoUrl, setLogoUrl] = useState('');
@@ -76,30 +83,57 @@ export function Sidebar() {
   }, []);
 
   return (
-    <div className="flex flex-col w-64 bg-zinc-900 border-r border-zinc-800 h-full">
-      <div className="p-6 flex items-center gap-3 border-b border-zinc-850/40 mb-2">
+    <div className={cn(
+      "flex flex-col bg-zinc-900 border-r border-zinc-800 h-full relative transition-all duration-350 ease-in-out shrink-0",
+      collapsed ? "w-20" : "w-64"
+    )}>
+      {/* Botón de Contracción/Expansión */}
+      <button
+        onClick={() => setCollapsed(!collapsed)}
+        className="absolute top-6 -right-3.5 z-50 w-7 h-7 rounded-full bg-zinc-850 border border-zinc-750 hover:border-lime-400 text-zinc-400 hover:text-white flex items-center justify-center shadow-lg transition-all cursor-pointer hover:scale-105"
+        title={collapsed ? "Expandir menú" : "Colapsar menú"}
+      >
+        {collapsed ? <ChevronRight className="w-4 h-4 text-lime-400" /> : <ChevronLeft className="w-4 h-4 text-lime-400" />}
+      </button>
+
+      <div className={cn(
+        "p-6 flex items-center border-b border-zinc-850/40 mb-2 transition-all duration-300",
+        collapsed ? "justify-center px-4" : "gap-3"
+      )}>
         {logoUrl ? (
           <img src={logoUrl} alt="Logo" className="w-8 h-8 rounded-lg object-contain shrink-0" referrerPolicy="no-referrer" />
         ) : (
           <Dumbbell className="w-8 h-8 text-lime-400 shrink-0" />
         )}
-        <span className="text-sm font-black tracking-tight text-white uppercase truncate">{gymName}</span>
+        <span className={cn(
+          "text-sm font-black tracking-tight text-white uppercase truncate transition-all duration-300 inline-block",
+          collapsed ? "w-0 opacity-0 ml-0" : "w-auto opacity-100 ml-3"
+        )}>
+          {gymName}
+        </span>
       </div>
       
-      <nav className="flex-1 px-4 space-y-1 overflow-y-auto scrollbar-thin scrollbar-thumb-zinc-800">
+      <nav className="flex-1 px-4 space-y-1 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-zinc-800">
         {filteredNavigation.map((item) => (
           <NavLink
             key={item.name}
             to={item.href}
             className={({ isActive }) => cn(
-              "flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200",
+              "flex items-center rounded-xl transition-all duration-200",
+              collapsed ? "justify-center p-3" : "gap-3 px-4 py-3 text-sm font-medium",
               isActive 
                 ? "bg-lime-400 text-black shadow-[0_0_15px_rgba(163,230,53,0.2)]" 
                 : "text-zinc-400 hover:text-white hover:bg-zinc-800"
             )}
+            title={collapsed ? item.name : undefined}
           >
-            <item.icon className="w-5 h-5" />
-            {item.name}
+            <item.icon className="w-5 h-5 shrink-0" />
+            <span className={cn(
+              "text-sm font-medium transition-all duration-300 whitespace-nowrap overflow-hidden inline-block",
+              collapsed ? "w-0 opacity-0 ml-0" : "w-auto opacity-100 ml-3"
+            )}>
+              {item.name}
+            </span>
           </NavLink>
         ))}
       </nav>
@@ -109,12 +143,19 @@ export function Sidebar() {
           <NavLink
             to="/settings"
             className={({ isActive }) => cn(
-              "flex items-center gap-3 px-4 py-3 text-sm font-medium rounded-xl transition-all duration-200",
+              "flex items-center rounded-xl transition-all duration-200",
+              collapsed ? "justify-center p-3" : "gap-3 px-4 py-3 text-sm font-medium",
               isActive ? "text-white" : "text-zinc-400 hover:text-white"
             )}
+            title={collapsed ? "Configuración" : undefined}
           >
-            <Settings className="w-5 h-5" />
-            Configuración
+            <Settings className="w-5 h-5 shrink-0" />
+            <span className={cn(
+              "text-sm font-medium transition-all duration-300 whitespace-nowrap overflow-hidden inline-block",
+              collapsed ? "w-0 opacity-0 ml-0" : "w-auto opacity-100 ml-3"
+            )}>
+              Configuración
+            </span>
           </NavLink>
         </div>
       )}

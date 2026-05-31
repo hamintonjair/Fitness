@@ -9,6 +9,22 @@ import { settingsService } from '../../services/settingsService';
 export function AdminLayout() {
   const { user, profile, signOut } = useAuthStore();
   const [settings, setSettings] = useState<any>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try {
+      const saved = localStorage.getItem('admin-sidebar-collapsed');
+      return saved ? JSON.parse(saved) : false;
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebar = () => {
+    const nextState = !sidebarCollapsed;
+    setSidebarCollapsed(nextState);
+    try {
+      localStorage.setItem('admin-sidebar-collapsed', JSON.stringify(nextState));
+    } catch {}
+  };
 
   useEffect(() => {
     setSettings(settingsService.getLocalSettings());
@@ -58,7 +74,7 @@ export function AdminLayout() {
       )}
 
       <ToastContainer />
-      <Sidebar />
+      <Sidebar collapsed={sidebarCollapsed} setCollapsed={toggleSidebar} />
       
       <div className="flex flex-1 min-w-0 flex-col bg-transparent overflow-hidden relative z-10">
         <header className="h-16 shrink-0 border-b border-zinc-800 px-4 md:px-8 flex items-center justify-between bg-zinc-950/20 backdrop-blur-md sticky top-0 z-10">
