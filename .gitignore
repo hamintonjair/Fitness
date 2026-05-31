@@ -8,21 +8,7 @@ coverage/
 .env*
 !.env.example
 
-# Android
-.gradle/
-Captures/
-android/app/build/
-android/.gradle/
-android/local.properties
-android/captures/
-android/.externalNativeBuild
-android/.cxx
-android/*.iml
-android/app/*.iml
-*.keystore
-!debug.keystore
-
-# Capacitor specific Android ignores
+# Capacitor Android
 android/app/build/
 android/.gradle/
 android/local.properties
@@ -33,22 +19,24 @@ android/*.iml
 android/app/*.iml
 android/app/src/main/assets/public/
 android/app/src/main/res/drawable/splash.png
+android/app/src/main/res/chip_icon.png
 android/app/src/main/res/mipmap-*
 android/app/src/main/res/drawable-land-*
 android/app/src/main/res/drawable-port-*
 android/app/src/main/res/drawable-night/
 
-# iOS
+# Capacitor iOS (SPM)
+ios/App/App/public/
+ios/App/App/capacitor.config.json
+ios/App/App/config.xml
 ios/App/App/Assets.xcassets/AppIcon.appiconset/*.png
 ios/App/App/Assets.xcassets/Splash.imageset/*.png
-ios/App/App/public/
-ios/App/Pods/
 ios/App/.xcworkspace/
 ios/App/build/
-ios/App/CapApp-SPM/
+ios/App/Pods/
+ios/App/App.xcodeproj/project.xcworkspace/
+ios/App/App.xcodeproj/xcuserdata/
 DerivedData/
 *.moved-aside
 *.xcuserstate
 *.xcworkspace
-ios/App/App.xcodeproj/project.xcworkspace/
-ios/App/App.xcodeproj/xcuserdata/
