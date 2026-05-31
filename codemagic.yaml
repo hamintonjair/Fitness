@@ -24,12 +24,12 @@ workflows:
           npm run build
       - name: Capacitor Sync
         script: |
-          # Ensure we specifically target iOS and detect SPM
-          npx cap sync ios
+          # Force Capacitor to use SPM by skipping pod install
+          npx cap sync ios --no-pod-install
       - name: Build iOS App
         script: |
           cd ios/App
-          # Build using the Xcode project directly (SPM mode)
+          # Build using the Xcode project directly with SPM
           xcodebuild build -project App.xcodeproj -scheme App -archivePath build/App.xcarchive -allowProvisioningUpdates -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO
     artifacts:
       - ios/App/build/App.xcarchive
