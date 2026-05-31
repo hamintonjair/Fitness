@@ -7,7 +7,7 @@ import { useToastStore } from './store/useToastStore';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { useAuthStore } from './store/useAuthStore';
 import { settingsService } from './services/settingsService';
-import { LogIn, Dumbbell, AlertTriangle, ExternalLink, Settings as SettingsIcon, WifiOff, Eye, EyeOff } from 'lucide-react';
+import { LogIn, Dumbbell, AlertTriangle, ExternalLink, Settings as SettingsIcon, WifiOff, Eye, EyeOff, Smartphone, Download, Apple, ChevronUp, ChevronDown, Share } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 function OfflineNotice({ enabled }: { enabled?: boolean }) {
@@ -228,6 +228,7 @@ export default function App() {
   const [isSignUp, setIsSignUp] = useState(false);
   const [forgotPassword, setForgotPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [showIosInstructions, setShowIosInstructions] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -362,7 +363,7 @@ export default function App() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -20 }}
-                  className="flex flex-col items-center justify-center min-h-screen p-4 relative"
+                  className="flex flex-col items-center justify-center min-h-screen py-10 px-4 relative"
                 >
                   {appSettings?.banner_url && (
                     <div 
@@ -491,6 +492,106 @@ export default function App() {
                         Seguridad gestionada por Supabase Auth & RLS.
                       </p>
                     </div>
+                  </div>
+
+                  {/* Acceso Móvil / Descarga de Aplicación */}
+                  <div className="w-full max-w-md mt-6 bg-zinc-900/90 backdrop-blur-xl border border-zinc-800 p-6 rounded-3xl shadow-xl space-y-4 relative z-10">
+                    <h2 className="text-xs font-black tracking-widest text-lime-400 uppercase text-center flex items-center justify-center gap-2 italic">
+                      <Smartphone className="w-4 h-4 text-lime-400" /> ACCESO MÓVIL (PWA & APK)
+                    </h2>
+                    
+                    <div className="grid grid-cols-1 gap-3">
+                      {/* Android Download link */}
+                      <a 
+                        href="https://drive.google.com/drive/folders/14wsw38TSpimH8rGvZFuDwk3UK0pDF881?usp=sharing" 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          try {
+                            Haptics.impact({ style: ImpactStyle.Light });
+                          } catch (e) {}
+                        }}
+                        className="flex items-center justify-between p-4 bg-zinc-800/50 hover:bg-zinc-800 hover:border-lime-400/45 border border-zinc-700/50 rounded-2xl transition-all group"
+                        id="android-download-button"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 bg-lime-400/10 text-lime-400 rounded-xl">
+                            <Smartphone className="w-5 h-5 text-lime-400" />
+                          </div>
+                          <div className="text-left">
+                            <p className="text-xs font-black text-white uppercase tracking-wider italic">Descargar para Android</p>
+                            <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wide">Instalar APK Directa (drive)</p>
+                          </div>
+                        </div>
+                        <Download className="w-4 h-4 text-zinc-500 group-hover:text-lime-400 transition-colors" />
+                      </a>
+
+                      {/* iOS PWA Instructions Button */}
+                      <button 
+                        onClick={() => {
+                          setShowIosInstructions(!showIosInstructions);
+                          try {
+                            Haptics.impact({ style: ImpactStyle.Light });
+                          } catch (e) {}
+                        }}
+                        className="flex items-center justify-between p-4 bg-zinc-800/50 hover:bg-zinc-800 hover:border-lime-400/45 border border-zinc-700/50 rounded-2xl transition-all group"
+                        id="ios-instructions-button"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="p-2.5 bg-neutral-100/10 text-zinc-250 rounded-xl">
+                            <Apple className="w-5 h-5 text-zinc-150" />
+                          </div>
+                          <div className="text-left">
+                            <p className="text-xs font-black text-white uppercase tracking-wider italic">Instalar en iOS (iPhone)</p>
+                            <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wide">PWA paso a paso</p>
+                          </div>
+                        </div>
+                        {showIosInstructions ? (
+                          <ChevronUp className="w-4 h-4 text-zinc-500 group-hover:text-lime-400 transition-colors" />
+                        ) : (
+                          <ChevronDown className="w-4 h-4 text-zinc-500 group-hover:text-lime-400 transition-colors" />
+                        )}
+                      </button>
+                    </div>
+
+                    <AnimatePresence>
+                      {showIosInstructions && (
+                        <motion.div 
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: "auto" }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.2 }}
+                          className="space-y-3 overflow-hidden"
+                          id="ios-instructions-container"
+                        >
+                          <div className="bg-zinc-950/70 p-4 rounded-2xl border border-zinc-800 space-y-3 text-xs leading-relaxed">
+                            <p className="font-black text-white text-center uppercase tracking-widest text-[10px] text-lime-400 italic">
+                              Pasos para usar en iPhone
+                            </p>
+                            
+                            <ol className="list-decimal list-inside space-y-2 text-zinc-400 text-[11px] font-medium">
+                              <li>Abre <span className="text-white font-bold">Safari</span> e ingresa al enlace oficial:
+                                <a 
+                                  href="https://fitness-bljx.onrender.com" 
+                                  target="_blank" 
+                                  rel="noopener noreferrer" 
+                                  className="block text-lime-400 hover:underline mt-1 break-all font-mono font-normal"
+                                >
+                                  https://fitness-bljx.onrender.com <ExternalLink className="w-3 h-3 inline pb-0.5" />
+                                </a>
+                              </li>
+                              <li>Toca el botón de <span className="text-white font-bold">Compartir</span> (<Share className="w-3 h-3 inline text-white mx-0.5" />) en la barra inferior de Safari.</li>
+                              <li>Desliza hacia abajo y presiona <span className="text-white font-bold">"Agregar al inicio"</span> (o <span className="text-white font-bold">"Add to Home Screen"</span>) (<span className="text-lime-400 font-bold font-mono">+</span>).</li>
+                              <li>Toca <span className="text-white font-bold">"Agregar"</span> en la esquina superior derecha.</li>
+                            </ol>
+                            
+                            <div className="text-[10px] text-zinc-500 text-center uppercase tracking-wide border-t border-zinc-800/80 pt-2 font-bold">
+                              ¡Y Listo! Se creará un acceso directo en tu pantalla de inicio que funciona como App Nativa.
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                 </motion.div>
               } />
