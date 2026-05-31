@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { useToastStore } from './store/useToastStore';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { useAuthStore } from './store/useAuthStore';
@@ -115,6 +118,18 @@ export default function App() {
 
   // 1. Settings management
   useEffect(() => {
+    // Initialize Capacitor features
+    const initCapacitor = async () => {
+      try {
+        await StatusBar.setStyle({ style: Style.Dark });
+        await StatusBar.setBackgroundColor({ color: '#000000' });
+        await SplashScreen.hide();
+      } catch (err) {
+        // Probably not running in a native context
+      }
+    };
+    initCapacitor();
+
     const handleSettingsUpdate = (settings: any) => {
       setAppSettings(settings);
       if (settings) {
@@ -424,6 +439,11 @@ export default function App() {
 
                         <button
                           type="submit"
+                          onClick={() => {
+                            try {
+                              Haptics.impact({ style: ImpactStyle.Medium });
+                            } catch (e) {}
+                          }}
                           className="w-full bg-lime-400 text-black font-black py-4 rounded-2xl hover:bg-lime-300 transition-all active:scale-95 text-xs uppercase tracking-widest"
                         >
                           {forgotPassword ? 'Enviar enlace de recuperación' : (isSignUp ? 'Crear Cuenta' : 'Entrar al Panel')}

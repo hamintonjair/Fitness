@@ -1,4 +1,4 @@
-# FlexFlow - SaaS Fitness Ecosystem
+# Fitness Pro - SaaS Fitness Ecosystem
 
 FlexFlow es una plataforma SaaS moderna, de alto rendimiento y arquitectura full-stack, diseñada para la gestión integral de centros de entrenamiento, entrenadores y atletas. Ofrece un panel de control avanzado para administradores y una aplicación web altamente interactiva (Mobile-first PWA) para que los atletas realicen un seguimiento pormenorizado de su rendimiento.
 
@@ -167,3 +167,36 @@ Diseñado con un enfoque móvil nativo, es el compañero diario del atleta para 
    npm run dev
    ```
 5. El sistema estará disponible instantáneamente en `http://localhost:3000`.
+
+---
+
+## 📱 Desarrollo Móvil con Capacitor (Android)
+
+FlexFlow está integrado con **Capacitor** para ofrecer una experiencia nativa en Android.
+
+### 1. Generación de Recursos (Iconos y Splash Screen)
+Para actualizar el icono de la aplicación y la pantalla de carga, asegúrate de que los archivos `icon.png` y `splash.png` estén en la carpeta `/assets` de la raíz del proyecto y ejecuta:
+
+```bash
+npx @capacitor/assets generate --android
+```
+
+### 2. Sincronización con Android Studio
+Cada vez que realices cambios en el código de la aplicación web (`src/`), debes compilar el proyecto y sincronizarlo con la carpeta nativa:
+
+```bash
+# 1. Compilar el proyecto web
+npm run build
+
+# 2. Sincronizar activos con Android
+npx cap sync android
+```
+
+### 3. Apertura en Android Studio
+Para compilar y depurar la aplicación directamente en un dispositivo físico o emulador:
+
+```bash
+npx cap open android
+```
+
+> **Nota sobre Gradle**: Si Android Studio solicita actualizar el **Android Gradle Plugin (AGP)**, se recomienda seguir los pasos del asistente de actualización para mantener la compatibilidad con las últimas herramientas de compilación de Google.

@@ -7,3 +7,25 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Android
+.gradle/
+Captures/
+android/app/build/
+android/.gradle/
+android/local.properties
+android/captures/
+android/.externalNativeBuild
+android/.cxx
+android/*.iml
+android/app/*.iml
+*.keystore
+!debug.keystore
+
+# Capacitor specific Android ignores
+android/app/src/main/assets/public/
+android/app/src/main/res/drawable/splash.png
+android/app/src/main/res/mipmap-*
+android/app/src/main/res/drawable-land-*
+android/app/src/main/res/drawable-port-*
+android/app/src/main/res/drawable-night/

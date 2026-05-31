@@ -35,6 +35,17 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
   }, []);
 
   useEffect(() => {
+    if (isOpen) {
+      window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: true } }));
+    } else {
+      window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: false } }));
+    }
+    return () => {
+      window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: false } }));
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
     if (step === 2 && exercises.length === 0) {
       loadExercises();
     }
@@ -135,7 +146,7 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}
-        className="w-full max-w-xl bg-[#151520] rounded-t-[3rem] sm:rounded-[3rem] overflow-hidden flex flex-col max-h-[90vh] border border-white/10 shadow-2xl"
+        className="w-full max-w-xl bg-[#151520] rounded-t-[3rem] sm:rounded-[3rem] overflow-hidden flex flex-col relative h-[90vh] sm:h-auto sm:max-h-[85vh] border border-white/10 shadow-2xl"
       >
         {/* Header */}
         <div className="p-6 flex items-center justify-between border-b border-white/5 bg-zinc-900/50">
@@ -150,7 +161,7 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-8">
+        <div className="flex-1 overflow-y-auto p-6 space-y-8 pb-36 no-scrollbar">
           {step === 1 ? (
             <div className="space-y-8">
               <div className="space-y-3">
@@ -278,7 +289,7 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
               </div>
 
               {/* Exercises List */}
-              <div className="space-y-3 pb-20">
+              <div className="space-y-3 pb-48">
                 {loading ? (
                   <div className="text-center py-20 animate-pulse text-zinc-500 text-xs font-black italic uppercase">Cargando ejercicios...</div>
                 ) : filteredExercises.map((ex) => {
@@ -320,18 +331,18 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="p-6 bg-zinc-900/50 border-t border-white/5 flex gap-4">
+        <div className="absolute bottom-0 left-0 right-0 p-8 bg-[#0A0A0F]/95 backdrop-blur-xl border-t border-white/5 flex gap-4 z-20">
           {step === 2 ? (
             <button 
               onClick={() => setStep(1)}
-              className="flex-1 bg-zinc-800 text-white font-black py-4 rounded-2xl text-[10px] uppercase tracking-widest"
+              className="flex-1 bg-zinc-900 border border-white/5 text-zinc-400 font-black py-6 rounded-[2rem] text-xs uppercase tracking-widest hover:text-white active:scale-95 transition-all"
             >
               Volver
             </button>
           ) : (
             <button 
               onClick={onClose}
-              className="flex-1 bg-zinc-800 text-white font-black py-4 rounded-2xl text-[10px] uppercase tracking-widest"
+              className="flex-1 bg-zinc-900 border border-white/5 text-zinc-400 font-black py-6 rounded-[2rem] text-xs uppercase tracking-widest hover:text-white active:scale-95 transition-all"
             >
               Cancelar
             </button>
@@ -339,16 +350,20 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
           <button 
             disabled={!name || (step === 1 && selectedExercises.length === 0)}
             onClick={step === 1 ? handleSave : () => setStep(1)}
-            className="flex-[2] disabled:opacity-50 disabled:grayscale text-white font-black py-4 rounded-2xl text-[10px] uppercase tracking-widest flex items-center justify-center gap-2"
-            style={{ 
+            className={`flex-[2] font-black py-6 rounded-[2rem] text-xs uppercase tracking-widest flex items-center justify-center gap-3 active:scale-95 transition-all shadow-2xl ${
+              (!name || (step === 1 && selectedExercises.length === 0))
+                ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-50'
+                : 'text-white'
+            }`}
+            style={(!name || (step === 1 && selectedExercises.length === 0)) ? {} : { 
               backgroundColor: settings?.primary_color || '#6366f1',
-              boxShadow: `0 10px 20px ${(settings?.primary_color || '#6366f1')}4D`
+              boxShadow: `0 8px 25px ${(settings?.primary_color || '#6366f1')}66`
             }}
           >
             {step === 1 ? (
               <>💾 Guardar Rutina</>
             ) : (
-              <>Continuar <ChevronRight className="w-4 h-4" /></>
+              <>Continuar <ChevronRight className="w-5 h-5 text-current" /></>
             )}
           </button>
         </div>

@@ -30,6 +30,17 @@ export function QuickWorkoutModal({ isOpen, onClose }: QuickWorkoutModalProps) {
     loadExercises();
   }, []);
 
+  useEffect(() => {
+    if (isOpen) {
+      window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: true } }));
+    } else {
+      window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: false } }));
+    }
+    return () => {
+      window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: false } }));
+    };
+  }, [isOpen]);
+
   const filteredExercises = exercises.filter(ex => 
     ex.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     ex.category.toLowerCase().includes(searchTerm.toLowerCase())
@@ -123,7 +134,7 @@ export function QuickWorkoutModal({ isOpen, onClose }: QuickWorkoutModalProps) {
         </div>
 
         {/* Exercises List */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar pb-32">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar pb-48">
           {loading ? (
             Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="h-20 bg-white/5 rounded-3xl animate-pulse border border-white/5" />

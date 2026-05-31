@@ -23,6 +23,7 @@ export function MobileLayout() {
     settingsService.getLocalSettings(),
   );
   const { isActive } = useWorkoutStore();
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   useEffect(() => {
     settingsService.getSettings().then(setSettings);
@@ -30,8 +31,14 @@ export function MobileLayout() {
     const onSettingsChanged = (e: any) => setSettings(e.detail);
     window.addEventListener("app-settings-changed", onSettingsChanged);
 
+    const onModalStateChanged = (e: any) => {
+      setIsModalOpen(!!e.detail?.open);
+    };
+    window.addEventListener("mobile-modal-state", onModalStateChanged);
+
     return () => {
       window.removeEventListener("app-settings-changed", onSettingsChanged);
+      window.removeEventListener("mobile-modal-state", onModalStateChanged);
     };
   }, []);
 
@@ -148,7 +155,7 @@ export function MobileLayout() {
       </main>
 
       {/* Bottom Navigation */}
-      <nav className="fixed bottom-6 left-2 right-2 z-50">
+      <nav className={`fixed bottom-6 left-2 right-2 z-50 transition-all duration-300 ${isModalOpen ? 'opacity-0 pointer-events-none translate-y-10' : 'opacity-100'}`}>
         <div className="bg-zinc-900/90 backdrop-blur-3xl border border-white/5 rounded-[2.5rem] px-1.5 py-2.5 flex items-center justify-between shadow-[0_20px_50px_rgba(0,0,0,0.8)] relative">
           <div className="flex flex-1 justify-between items-center">
             {allLinks.map((link) => {

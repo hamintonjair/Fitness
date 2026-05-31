@@ -63,6 +63,18 @@ export function Profile() {
   }, [profile]);
 
   useEffect(() => {
+    const isAnyModalOpen = showAddMetric || showHealthProfile || showBilling || showSettings || showDeleteConfirm || showLogoutConfirm;
+    if (isAnyModalOpen) {
+      window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: true } }));
+    } else {
+      window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: false } }));
+    }
+    return () => {
+      window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: false } }));
+    };
+  }, [showAddMetric, showHealthProfile, showBilling, showSettings, showDeleteConfirm, showLogoutConfirm]);
+
+  useEffect(() => {
     async function loadData() {
       try {
         const [data, s, workoutStats, sub, userPayments, allRoutines] = await Promise.all([
@@ -733,7 +745,7 @@ export function Profile() {
                   <button 
                     type="button"
                     onClick={() => setShowSettings(false)}
-                    className="w-full p-4 text-[10px] font-black uppercase tracking-widest text-zinc-600 hover:text-white transition-all"
+                    className="w-full bg-zinc-800 text-white p-5 rounded-[2rem] font-black uppercase tracking-widest text-[10px] hover:bg-zinc-700 transition-all border border-zinc-700"
                   >
                     Cancelar
                   </button>
