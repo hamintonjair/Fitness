@@ -1,0 +1,32 @@
+workflows:
+  ios-workflow:
+    name: iOS Build Workflow
+    instance_type: mac_mini_m1
+    max_build_duration: 60
+    environment:
+      node: latest
+      xcode: latest
+      cocoapods: default
+    triggering:
+      events:
+        - push
+      branches:
+        - main
+    scripts:
+      - name: Install dependencies
+        script: |
+          npm install
+      - name: Build Web App
+        script: |
+          npm run build
+      - name: Capacitor Sync
+        script: |
+          npx cap sync ios
+      - name: Build iOS App
+        script: |
+          # Nota: Esta es una compilación de prueba (build). 
+          # Para generar un .ipa firmado para App Store, se necesitan certificados de Apple en Codemagic.
+          cd ios/App
+          xcodebuild build -scheme App -archivePath build/App.xcarchive -allowProvisioningUpdates -destination 'generic/platform=iOS'
+    artifacts:
+      - ios/App/build/App.xcarchive

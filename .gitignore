@@ -50,3 +50,5 @@ DerivedData/
 *.moved-aside
 *.xcuserstate
 *.xcworkspace
+ios/App/App.xcodeproj/project.xcworkspace/
+ios/App/App.xcodeproj/xcuserdata/
