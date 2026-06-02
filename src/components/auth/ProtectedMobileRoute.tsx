@@ -11,8 +11,9 @@ interface ProtectedMobileRouteProps {
 }
 
 export const ProtectedMobileRoute: React.FC<ProtectedMobileRouteProps> = ({ appSettings }) => {
-  const { profile, signOut } = useAuthStore();
-  const isApproved = profile?.role === 'admin' || profile?.role === 'recepcionista' || profile?.role === 'coach' || profile?.status === 'active';
+  const { profile, signOut, user } = useAuthStore();
+  const isParticular = localStorage.getItem("flexflow-experience-type") === "particular" || user?.user_metadata?.user_type === "particular";
+  const isApproved = isParticular || profile?.role === 'admin' || profile?.role === 'recepcionista' || profile?.role === 'coach' || profile?.status === 'active';
   
   const whatsappNumber = appSettings?.contact_phone || '';
   const whatsappMessage = encodeURIComponent("Hola, quisiera continuar con mi proceso de registro en el gimnasio.");

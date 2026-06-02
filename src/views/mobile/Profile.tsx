@@ -34,6 +34,8 @@ export function Profile() {
     return localStorage.getItem('flexflow-mobile-theme-mode') || 'dark';
   });
 
+  const isParticular = localStorage.getItem('flexflow-experience-type') === 'particular';
+
   useEffect(() => {
     const onMobileThemeChanged = (e: any) => {
       setMobileTheme(e.detail || localStorage.getItem('flexflow-mobile-theme-mode') || 'dark');
@@ -498,18 +500,20 @@ export function Profile() {
 
       {/* Quick Menu */}
       <div className="bg-zinc-900 border border-zinc-800 rounded-[2.5rem] overflow-hidden">
-        <button 
-          onClick={() => setShowBilling(true)}
-          className="w-full flex items-center justify-between p-6 hover:bg-zinc-800/50 transition-colors border-b border-zinc-800"
-        >
-          <div className="flex items-center gap-4">
-            <div className="w-10 h-10 bg-zinc-950 rounded-xl flex items-center justify-center border border-zinc-800">
-              <CreditCard className="w-5 h-5 text-zinc-600" />
+        {!isParticular && (
+          <button 
+            onClick={() => setShowBilling(true)}
+            className="w-full flex items-center justify-between p-6 hover:bg-zinc-800/50 transition-colors border-b border-zinc-800"
+          >
+            <div className="flex items-center gap-4">
+              <div className="w-10 h-10 bg-zinc-950 rounded-xl flex items-center justify-center border border-zinc-800">
+                <CreditCard className="w-5 h-5 text-zinc-600" />
+              </div>
+              <span className="font-bold text-sm text-zinc-200">Facturación y Pagos</span>
             </div>
-            <span className="font-bold text-sm text-zinc-200">Facturación y Pagos</span>
-          </div>
-          <ChevronRight className="w-5 h-5 text-zinc-700" />
-        </button>
+            <ChevronRight className="w-5 h-5 text-zinc-700" />
+          </button>
+        )}
 
         <button 
           onClick={() => navigate('/mobile/help')}

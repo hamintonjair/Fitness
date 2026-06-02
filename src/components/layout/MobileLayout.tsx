@@ -100,6 +100,8 @@ export function MobileLayout() {
     }
   }
 
+  const isParticular = localStorage.getItem("flexflow-experience-type") === "particular";
+
   const allLinks = [];
   allLinks.push({
     to: "/mobile",
@@ -114,15 +116,16 @@ export function MobileLayout() {
       id: "library",
     });
   if (
-    (profile?.role as string) === "coach" ||
-    (profile?.role as string) === "admin"
+    !isParticular &&
+    ((profile?.role as string) === "coach" ||
+    (profile?.role as string) === "admin")
   )
     allLinks.push({
       to: "/mobile/coach",
       element: <Users className="w-4 h-4" />,
       id: "coach",
     });
-  if (showStore)
+  if (showStore && !isParticular)
     allLinks.push({
       to: "/mobile/store",
       element: <ShoppingBag className="w-4 h-4" />,
@@ -134,11 +137,13 @@ export function MobileLayout() {
     element: <Calendar className="w-4 h-4" />,
     id: "history",
   });
-  allLinks.push({
-    to: "/mobile/purchases",
-    element: <Receipt className="w-4 h-4" />,
-    id: "purchases",
-  });
+  if (!isParticular) {
+    allLinks.push({
+      to: "/mobile/purchases",
+      element: <Receipt className="w-4 h-4" />,
+      id: "purchases",
+    });
+  }
   if (showAwards)
     allLinks.push({
       to: "/mobile/awards",

@@ -255,6 +255,7 @@ export const useAuthStore = create<AuthState>()(
         // 2. Limpieza agresiva de Almacenamiento
         try {
           localStorage.removeItem('flexflow-auth-storage');
+          localStorage.removeItem('flexflow-experience-type');
           // Eliminar cualquier rastro de Supabase en LocalStorage
           Object.keys(localStorage).forEach(key => {
             if (key.includes('supabase') || key.startsWith('sb-')) {
