@@ -68,6 +68,7 @@ import { MobileStore } from './views/mobile/MobileStore';
 import { WorkoutHistory } from './views/mobile/WorkoutHistory';
 import { Nutrition } from './views/mobile/Nutrition';
 import HelpCenter from './views/mobile/HelpCenter';
+import PrivacyPolicy from './views/PrivacyPolicy';
 import MobileCoachDashboard from './views/mobile/MobileCoachDashboard';
 import { MobilePurchases } from './views/mobile/MobilePurchases';
 
@@ -742,6 +743,7 @@ export default function App() {
                   <Route path="store" element={<MobileStore />} />
                   <Route path="purchases" element={<MobilePurchases />} />
                   <Route path="help" element={<HelpCenter />} />
+                  <Route path="privacy" element={<PrivacyPolicy />} />
                   <Route path="coach" element={<MobileCoachDashboard />} />
                 </Route>
               </Route>
