@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
           enabled: true,
           type: 'classic',
         },
-        includeAssets: ['favicon.ico', 'robots.txt', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-screenshot-narrow.png', 'pwa-screenshot-wide.png'],
+        includeAssets: ['favicon.ico', 'robots.txt', 'pwa-icon.png', 'pwa-screenshot-narrow.png', 'pwa-screenshot-wide.png'],
         manifest: {
           name: 'Fitness Pro',
           short_name: 'Fitness Pro',
@@ -49,19 +49,19 @@ export default defineConfig(({ mode }) => {
           scope_extensions: [],
           icons: [
             {
-              src: '/pwa-192x192.png',
+              src: '/pwa-icon.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: '/pwa-512x512.png',
+              src: '/pwa-icon.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: '/pwa-512x512.png',
+              src: '/pwa-icon.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable'

@@ -1,9 +1,8 @@
-const CACHE_NAME = 'fitness-cache-v1';
+const CACHE_NAME = 'fitness-cache-v2';
 const ASSETS_TO_CACHE = [
   '/',
   '/index.html',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
+  '/pwa-icon.png',
   '/pwa-screenshot-narrow.png',
   '/pwa-screenshot-wide.png',
   '/manifest.json'
