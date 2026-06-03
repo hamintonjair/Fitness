@@ -1,4 +1,4 @@
-package com.fitnessapp.app;
+package com.haminton.fitnesspro;
 
 import com.getcapacitor.BridgeActivity;
 

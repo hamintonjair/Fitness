@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.fitnessapp.app',
+  appId: 'com.haminton.fitnesspro',
   appName: 'Fitness Pro',
   webDir: 'dist',
   server: {
