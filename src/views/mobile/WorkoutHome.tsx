@@ -444,12 +444,12 @@ export function WorkoutHome() {
           <div className="space-y-4">
             {loading ? (
               Array.from({ length: 2 }).map((_, i) => (
-                <div key={i} className="h-28 bg-[#151520] rounded-[2.2rem] animate-pulse" />
+                <div key={`skeleton-${i}`} className="h-28 bg-[#151520] rounded-[2.2rem] animate-pulse" />
               ))
             ) : routines.length > 0 ? (
               routines.slice(0, 3).map((routine, i) => (
                 <Link
-                  key={routine.id}
+                  key={routine.id || `routine-home-${i}`}
                   to="/mobile/active"
                   state={isActive && activeRoutineId === routine.id ? { routineId: routine.id, continueSession: true } : { routineId: routine.id }}
                   className="group bg-[#151520] border border-white/5 p-6 rounded-[2.2rem] flex items-center justify-between transition-all active:scale-[0.98] shadow-xl"
@@ -530,7 +530,7 @@ export function WorkoutHome() {
 
               <div className="space-y-4 max-h-48 overflow-y-auto bg-zinc-900/50 p-4 rounded-3xl border border-white/5 relative z-10 leading-relaxed text-zinc-300 text-sm font-medium italic">
                 {greetings.map((g, idx) => (
-                  <div key={g.id} className={idx > 0 ? "pt-4 border-t border-white/5" : ""}>
+                  <div key={g.id || `greeting-${idx}`} className={idx > 0 ? "pt-4 border-t border-white/5" : ""}>
                     <p className="text-white not-italic font-black text-[10px] uppercase tracking-wider mb-1">De: {g.from_name}</p>
                     <p className="text-zinc-200">"{g.message}"</p>
                   </div>

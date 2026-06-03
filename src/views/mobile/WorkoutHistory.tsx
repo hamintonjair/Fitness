@@ -379,7 +379,7 @@ export function WorkoutHistory() {
             </div>
           ) : (
             <>
-              {filteredWorkouts.map((w) => {
+              {filteredWorkouts.map((w, idx) => {
                 const date = new Date(w.completed_at);
                 const time = date.toLocaleTimeString('es-ES', {
                   hour: '2-digit',
@@ -408,7 +408,7 @@ export function WorkoutHistory() {
                 
                 return (
                   <div 
-                    key={w.id}
+                    key={w.id || `workout-${idx}`}
                     onClick={() => setExpandedWorkoutId(isExpanded ? null : w.id)}
                     className={`bg-zinc-950 border border-white/5 p-6 rounded-[2rem] space-y-4 shadow-xl transition-all cursor-pointer ${isExpanded ? 'ring-2 ring-emerald-500/30' : ''}`}
                   >

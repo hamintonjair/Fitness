@@ -690,11 +690,11 @@ export function ActiveWorkout() {
         </div>
 
         <div className="space-y-16">
-          {exercises.map((ex) => {
+          {exercises.map((ex, exIdx) => {
             const isFinished = ex.sets.length > 0 && ex.sets.every(s => s.completed);
             
             return (
-              <section key={ex.id} className="space-y-8">
+              <section key={ex.id || `active-ex-${exIdx}`} className="space-y-8">
                 <div className="bg-[#151520]/50 border border-white/5 rounded-[2.5rem] p-8 space-y-8 relative overflow-hidden">
                   <div className="flex justify-center mb-4">
                     <div className="w-40 h-40 bg-zinc-950 rounded-full overflow-hidden border border-white/10 flex items-center justify-center p-4">
@@ -726,7 +726,7 @@ export function ActiveWorkout() {
                   <div className="space-y-4">
                     {ex.sets.map((set, idx) => (
                       <div 
-                        key={set.id}
+                        key={set.id || `active-set-${exIdx}-${idx}`}
                         className={`bg-[#0A0A0F] border rounded-3xl p-5 transition-all ${
                           set.completed ? 'ring-1 shadow-lg' : 'border-white/5'
                         }`}

@@ -145,9 +145,9 @@ export function Nutrition() {
           </div>
 
           <div className="flex gap-4 overflow-x-auto pb-4 custom-scrollbar snap-x">
-            {foods.map((food) => (
+            {foods.map((food, idx) => (
               <motion.button
-                key={food.id}
+                key={food.id || `food-${idx}`}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedFood(food)}
                 className="flex-shrink-0 w-64 bg-zinc-900 border border-zinc-800 rounded-[2.5rem] overflow-hidden snap-center group"
@@ -179,11 +179,11 @@ export function Nutrition() {
           </div>
           
           <div className="grid grid-cols-1 gap-4">
-            {tips.map((tip) => {
+            {tips.map((tip, idx) => {
               const IconComp = ICON_MAP[tip.icon] || Info;
               return (
                 <div 
-                  key={tip.id}
+                  key={tip.id || `tip-${idx}`}
                   className="bg-zinc-900/50 border border-zinc-800 p-6 rounded-[2.5rem] flex gap-5 items-start"
                 >
                   <div className="w-12 h-12 rounded-2xl bg-zinc-800 flex items-center justify-center flex-shrink-0">
@@ -207,9 +207,9 @@ export function Nutrition() {
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            {supplements.map((item) => (
+            {supplements.map((item, idx) => (
               <motion.button
-                key={item.id}
+                key={item.id || `supp-${idx}`}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setSelectedSupplement(item)}
                 className="group relative bg-zinc-900 border border-zinc-800 rounded-[2.5rem] overflow-hidden flex flex-col items-start aspect-[4/5]"
@@ -319,8 +319,8 @@ export function Nutrition() {
              </div>
 
              <div className="space-y-2">
-                {dailyLogs.map((log) => (
-                  <div key={log.id} className="bg-zinc-900/30 border border-zinc-800 p-4 rounded-2xl flex items-center justify-between group">
+                {dailyLogs.map((log, idx) => (
+                  <div key={log.id || `log-${idx}`} className="bg-zinc-900/30 border border-zinc-800 p-4 rounded-2xl flex items-center justify-between group">
                     <div>
                       <h4 className="text-sm font-bold text-white uppercase italic">{log.name}</h4>
                       <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">

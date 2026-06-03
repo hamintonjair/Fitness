@@ -461,9 +461,9 @@ export function Profile() {
               </div>
               <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 group-hover:text-white">Nueva Rutina</span>
             </button>
-            {routines.map((routine) => (
+            {routines.map((routine, idx) => (
               <motion.button
-                key={routine.id}
+                key={routine.id || `routine-${idx}`}
                 whileTap={{ scale: 0.98 }}
                 onClick={() => navigate(`/mobile/routine-detail/${routine.id}`)}
                 className="w-full bg-[#11111A] border border-zinc-800 p-5 rounded-[2rem] flex items-center justify-between group hover:border-zinc-700 transition-all"
@@ -597,7 +597,7 @@ export function Profile() {
       {/* Health Profile Modal */}
       <AnimatePresence>
         {showHealthProfile && (
-          <div className="fixed inset-0 z-[101] flex items-center justify-center p-6 bg-black/90 backdrop-blur-md overflow-y-auto">
+          <div key="modal-health-profile" className="fixed inset-0 z-[101] flex items-center justify-center p-6 bg-black/90 backdrop-blur-md overflow-y-auto">
             <motion.div 
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -695,7 +695,7 @@ export function Profile() {
       {/* Logout Confirmation Modal */}
       <AnimatePresence>
         {showSettings && (
-          <div className="fixed inset-0 z-[101] flex items-center justify-center p-6 bg-black/90 backdrop-blur-md overflow-y-auto">
+          <div key="modal-settings" className="fixed inset-0 z-[101] flex items-center justify-center p-6 bg-black/90 backdrop-blur-md overflow-y-auto">
             <motion.div 
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -795,7 +795,7 @@ export function Profile() {
         )}
 
         {showDeleteConfirm && (
-          <div className="fixed inset-0 z-[110] flex items-center justify-center p-6 bg-black/95 backdrop-blur-xl">
+          <div key="modal-delete-confirm" className="fixed inset-0 z-[110] flex items-center justify-center p-6 bg-black/95 backdrop-blur-xl">
             <motion.div 
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -835,7 +835,7 @@ export function Profile() {
         )}
 
         {showBilling && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+          <div key="modal-billing" className="fixed inset-0 z-[100] flex items-center justify-center p-6">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -883,8 +883,8 @@ export function Profile() {
                   <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">Historial Reciente</span>
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
                     {payments.length > 0 ? (
-                      payments.map((p) => (
-                        <div key={p.id} className="flex items-center justify-between p-4 bg-zinc-950/30 rounded-xl border border-white/5">
+                      payments.map((p, idx) => (
+                        <div key={p.id || `payment-${idx}`} className="flex items-center justify-between p-4 bg-zinc-950/30 rounded-xl border border-white/5">
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center">
                               <Check className={`w-4 h-4 ${p.status === 'succeeded' ? 'text-emerald-500' : 'text-zinc-500'}`} />
@@ -918,7 +918,7 @@ export function Profile() {
         )}
 
         {showLogoutConfirm && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+          <div key="modal-logout-confirm" className="fixed inset-0 z-[100] flex items-center justify-center p-6">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

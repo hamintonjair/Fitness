@@ -111,14 +111,14 @@ export function RoutineLibrary() {
     return r.user_id === profile?.id && !!r.coach_id && r.coach_id !== profile?.id;
   });
 
-  const renderRoutineCard = (routine: Routine) => {
+  const renderRoutineCard = (routine: Routine, idx?: number) => {
     const exercisesCount = (routine as any).routine_exercises?.length || 0;
     const totalSeries = (routine as any).routine_exercises?.reduce((acc: number, ex: any) => acc + (ex.sets || 3), 0) || 0;
     const totalReps = (routine as any).routine_exercises?.reduce((acc: number, ex: any) => acc + ((ex.sets || 3) * (ex.reps || 10)), 0) || 0;
 
     return (
       <motion.div
-        key={routine.id}
+        key={routine.id || `routine-${idx}`}
         className="bg-[#151520] border border-white/5 rounded-[2.5rem] p-8 space-y-6 shadow-2xl relative overflow-hidden group"
       >
         <div className="flex justify-between items-start">
@@ -165,8 +165,8 @@ export function RoutineLibrary() {
 
         {/* Exercises List Preview */}
         <div className="space-y-2">
-          {(routine as any).routine_exercises?.slice(0, 4).map((ex: any) => (
-            <div key={ex.id} className="bg-[#0A0A0F]/40 p-3 rounded-2xl flex items-center justify-between border border-white/5">
+          {(routine as any).routine_exercises?.slice(0, 4).map((ex: any, idx: number) => (
+            <div key={ex.id || `re-${idx}`} className="bg-[#0A0A0F]/40 p-3 rounded-2xl flex items-center justify-between border border-white/5">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 bg-zinc-950 rounded-lg overflow-hidden border border-white/5 shrink-0">
                    <img 
@@ -323,7 +323,7 @@ export function RoutineLibrary() {
                 </div>
                 {myRoutines.length > 0 ? (
                   <div className="space-y-6">
-                    {myRoutines.map(routine => renderRoutineCard(routine))}
+                    {myRoutines.map((routine, idx) => renderRoutineCard(routine, idx))}
                   </div>
                 ) : (
                   <div className="bg-[#151520] border border-dashed border-zinc-800 rounded-[3rem] p-12 text-center space-y-4">
@@ -342,7 +342,7 @@ export function RoutineLibrary() {
                   </div>
                   {coachRoutines.length > 0 ? (
                     <div className="space-y-6">
-                      {coachRoutines.map(routine => renderRoutineCard(routine))}
+                      {coachRoutines.map((routine, idx) => renderRoutineCard(routine, idx))}
                     </div>
                   ) : (
                     <div className="bg-[#151520] border border-dashed border-zinc-800 rounded-[3rem] p-12 text-center space-y-4">

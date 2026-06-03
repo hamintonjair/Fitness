@@ -692,9 +692,9 @@ export default function MobileCoachDashboard() {
                    <h3 className="text-[10px] font-black uppercase text-red-500 tracking-[0.2em]">Entrenando en Directo ({activeSessions.length})</h3>
                 </div>
                 <div className="flex gap-3 overflow-x-auto pb-2 no-scrollbar">
-                  {activeSessions.map(session => (
+                  {activeSessions.map((session, sIdx) => (
                     <div 
-                      key={session.id}
+                      key={session.id || `session-${sIdx}`}
                       onClick={() => {
                         const athlete = clients.find(c => c.id === session.user_id);
                         if (athlete) setSelectedClient(athlete);
@@ -748,15 +748,15 @@ export default function MobileCoachDashboard() {
               </div>
             ) : (
               <div className="space-y-3">
-                {filteredClients.map(athlete => {
+                {filteredClients.map((athlete, aIdx) => {
                   const isMine = athlete.coach_id === loggedProfile?.id;
                   const hasSub = athlete.subscriptions?.some((s: any) => s.status === 'active');
-                  const isTraining = activeSessions.some(s => s.user_id === athlete.id);
-                  const isPaused = activeSessions.find(s => s.user_id === athlete.id)?.notes?.startsWith('[PAUSADO]');
+                  const isTraining = activeSessions.some(session => session.user_id === athlete.id);
+                  const isPaused = activeSessions.find(session => session.user_id === athlete.id)?.notes?.startsWith('[PAUSADO]');
                   
                   return (
                     <div
-                      key={athlete.id}
+                      key={athlete.id || `athlete-${aIdx}`}
                       onClick={() => setSelectedClient(athlete)}
                       className={`bg-[#0D0D15]/80 border p-4 rounded-3xl flex items-center justify-between hover:border-zinc-800 active:scale-[0.99] transition-all cursor-pointer ${
                         isTraining ? 'border-red-500/30 shadow-[0_0_15px_rgba(239,68,68,0.05)]' : 'border-zinc-900/60'
@@ -874,11 +874,11 @@ export default function MobileCoachDashboard() {
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-3">
-                {filteredRoutines.map(routine => {
+                {filteredRoutines.map((routine, rIdx) => {
                   const numEx = routine.routine_exercises?.length || 0;
                   return (
                     <div
-                      key={routine.id}
+                      key={routine.id || `routine-${rIdx}`}
                       className="bg-[#0D0D15]/80 border border-zinc-900/60 p-5 rounded-3xl relative overflow-hidden group space-y-4 hover:border-zinc-800 transition-all"
                     >
                       <div className="absolute top-0 left-0 w-1.5 h-full" style={{ backgroundColor: settings?.primary_color || '#6366f1' }} />
@@ -983,7 +983,7 @@ export default function MobileCoachDashboard() {
               </div>
             ) : (
               <div className="space-y-3">
-                {history.map(log => {
+                {history.map((log, hIdx) => {
                   const isExpanded = expandedWorkoutId === log.id;
                   const exercisesData = log.notes ? log.notes.split(' | ').map((exStr: string) => {
                     let name = exStr;
@@ -1010,7 +1010,7 @@ export default function MobileCoachDashboard() {
 
                   return (
                     <div 
-                      key={log.id}
+                      key={log.id || `history-${hIdx}`}
                       onClick={() => setExpandedWorkoutId(isExpanded ? null : log.id)}
                       className={`bg-[#0D0D15]/80 border p-4 rounded-3xl transition-all cursor-pointer ${isExpanded ? 'border-lime-500/50 ring-1 ring-lime-500/20' : 'border-zinc-900/60 hover:border-zinc-800'}`}
                     >
