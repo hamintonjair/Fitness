@@ -25,6 +25,14 @@ export function RoutineLibrary() {
   const [routineToDelete, setRoutineToDelete] = useState<string | null>(null);
 
   useEffect(() => {
+    const isAnyModalOpen = isModalOpen || isQuickModalOpen || !!routineToDelete;
+    const event = new CustomEvent('mobile-modal-state', {
+      detail: { open: isAnyModalOpen }
+    });
+    window.dispatchEvent(event);
+  }, [isModalOpen, isQuickModalOpen, routineToDelete]);
+
+  useEffect(() => {
     loadData();
 
     if (!supabase || !profile?.id) return;

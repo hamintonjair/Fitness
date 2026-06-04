@@ -25,6 +25,14 @@ export function Nutrition() {
   const [lastWeight, setLastWeight] = useState(70);
 
   useEffect(() => {
+    const isAnyModalOpen = !!selectedFood || !!selectedSupplement;
+    const event = new CustomEvent('mobile-modal-state', {
+      detail: { open: isAnyModalOpen }
+    });
+    window.dispatchEvent(event);
+  }, [selectedFood, selectedSupplement]);
+
+  useEffect(() => {
     const data = nutritionService.getSupplements();
     const foodData = nutritionService.getHealthyFoods();
     const healthyTips = nutritionService.getHealthyTips();

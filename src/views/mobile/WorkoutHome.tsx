@@ -22,6 +22,14 @@ export function WorkoutHome() {
   const [greetings, setGreetings] = useState<any[]>([]);
 
   useEffect(() => {
+    const isAnyModalOpen = greetings.length > 0;
+    const event = new CustomEvent('mobile-modal-state', {
+      detail: { open: isAnyModalOpen }
+    });
+    window.dispatchEvent(event);
+  }, [greetings]);
+
+  useEffect(() => {
     if (profile?.id) {
       // Load local greetings immediately
       setGreetings(birthdayService.getGreetingsForUser(profile.id).filter(g => !g.confirmed));

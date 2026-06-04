@@ -28,6 +28,14 @@ export function Awards() {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   useEffect(() => {
+    const isAnyModalOpen = isModalOpen || !!selectedMetric;
+    const event = new CustomEvent('mobile-modal-state', {
+      detail: { open: isAnyModalOpen }
+    });
+    window.dispatchEvent(event);
+  }, [isModalOpen, selectedMetric]);
+
+  useEffect(() => {
     async function init() {
       const s = await settingsService.getSettings();
       setSettings(s);
