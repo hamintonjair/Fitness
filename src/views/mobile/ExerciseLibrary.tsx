@@ -10,6 +10,8 @@ export function ExerciseLibrary() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Todos');
 
+  const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null);
+
   useEffect(() => {
     async function loadExercises() {
       try {
@@ -32,6 +34,21 @@ export function ExerciseLibrary() {
     const matchesCategory = selectedCategory === 'Todos' || ex.category?.toLowerCase() === selectedCategory.toLowerCase();
     return matchesSearch && matchesCategory;
   });
+
+  const getEmbedUrl = (url?: string) => {
+    if (!url) return null;
+    if (url.includes('youtube.com/embed/')) return url;
+    if (url.includes('youtube.com/shorts/')) return url.replace('youtube.com/shorts/', 'youtube.com/embed/');
+    if (url.includes('youtube.com/watch?v=')) {
+      const id = url.split('v=')[1].split('&')[0];
+      return `https://www.youtube.com/embed/${id}`;
+    }
+    if (url.includes('youtu.be/')) {
+      const id = url.split('/').pop()?.split('?')[0];
+      return `https://www.youtube.com/embed/${id}`;
+    }
+    return url;
+  };
 
   return (
     <div className="min-h-screen bg-[#0A0A0F] text-white p-6 pb-40">
@@ -118,7 +135,8 @@ export function ExerciseLibrary() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.05 }}
-                  className="group bg-[#151520] border border-white/5 p-4 rounded-[2.5rem] flex items-center gap-5 hover:border-indigo-500/50 transition-all active:scale-[0.98]"
+                  onClick={() => setSelectedExercise(ex)}
+                  className="group bg-[#151520] border border-white/5 p-4 rounded-[2.5rem] flex items-center gap-5 hover:border-indigo-500/50 transition-all active:scale-[0.98] cursor-pointer"
                 >
                   <div className="w-20 h-20 bg-zinc-900 rounded-3xl overflow-hidden border border-zinc-800 flex items-center justify-center relative shrink-0">
                     <img 
@@ -153,6 +171,93 @@ export function ExerciseLibrary() {
           </div>
         )}
       </div>
+
+      {/* Detail Modal */}
+      <AnimatePresence>
+        {selectedExercise && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedExercise(null)}
+              className="absolute inset-0 bg-black/90 backdrop-blur-xl"
+            />
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="relative w-full max-w-lg bg-[#0A0A0F] border border-white/10 rounded-[3rem] overflow-hidden shadow-2xl flex flex-col max-h-[90vh]"
+            >
+              <button 
+                onClick={() => setSelectedExercise(null)}
+                className="absolute top-6 right-6 w-10 h-10 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white z-10 border border-white/10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="overflow-y-auto no-scrollbar">
+                <div className="h-64 bg-zinc-900 relative overflow-hidden">
+                  <img 
+                    src={selectedExercise.image_url || getExerciseImage(selectedExercise.name, selectedExercise.category)} 
+                    alt={selectedExercise.name} 
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] via-transparent to-transparent" />
+                </div>
+
+                <div className="p-8 space-y-8">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400 bg-indigo-500/10 px-3 py-1 rounded-full border border-indigo-500/20">
+                        {selectedExercise.category}
+                      </span>
+                      {selectedExercise.difficulty && (
+                        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 bg-zinc-900 px-3 py-1 rounded-full border border-zinc-800">
+                          {selectedExercise.difficulty}
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="text-4xl font-black text-white uppercase italic tracking-tighter leading-none">{selectedExercise.name}</h2>
+                  </div>
+
+                  {selectedExercise.description && (
+                    <div className="space-y-3">
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Instrucciones</h4>
+                      <p className="text-zinc-400 text-sm leading-relaxed font-medium">
+                        {selectedExercise.description}
+                      </p>
+                    </div>
+                  )}
+
+                  {selectedExercise.video_url && getEmbedUrl(selectedExercise.video_url) && (
+                    <div className="space-y-4">
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Video de Ejecución</h4>
+                      <div className="aspect-video rounded-3xl overflow-hidden border border-white/10 bg-zinc-900 relative group/video">
+                        <iframe 
+                          src={getEmbedUrl(selectedExercise.video_url)!} 
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                          allowFullScreen
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="pt-4">
+                    <button 
+                      onClick={() => setSelectedExercise(null)}
+                      className="w-full py-5 bg-zinc-900 hover:bg-zinc-800 text-white font-black uppercase text-xs tracking-widest rounded-3xl transition-all border border-white/5 active:scale-95"
+                    >
+                      Cerrar Vista
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

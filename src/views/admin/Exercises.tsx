@@ -247,6 +247,27 @@ export function Exercises() {
                   />
                 </div>
 
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black text-zinc-600 uppercase tracking-[0.2em] ml-2">URL del Video (YouTube)</label>
+                  <input
+                    type="text"
+                    placeholder="Ej: https://www.youtube.com/watch?v=... o shorts"
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-5 text-white focus:border-lime-400 outline-none transition-all placeholder:text-zinc-700 font-bold"
+                    value={newExercise.video_url}
+                    onChange={(e) => {
+                      let url = e.target.value;
+                      // Auto-convert shorts to embed format if needed for previewing later
+                      if (url.includes('youtube.com/shorts/')) {
+                        url = url.replace('youtube.com/shorts/', 'youtube.com/embed/');
+                      }
+                      setNewExercise({...newExercise, video_url: url});
+                    }}
+                  />
+                  <p className="text-[9px] text-zinc-600 font-bold uppercase tracking-widest ml-2 italic">
+                    Soporta Shorts y videos estándar de YouTube.
+                  </p>
+                </div>
+
                 <div className="flex gap-4 pt-4">
                   <button
                     type="button"

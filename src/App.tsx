@@ -460,9 +460,10 @@ export default function App() {
                 className="w-full min-h-screen flex flex-col"
               >
                 <Routes>
-                <Route path="*" element={
-                  <motion.div
-                    key="login"
+                  <Route path="mobile/privacy" element={<PrivacyPolicy />} />
+                  <Route path="*" element={
+                    <motion.div
+                      key="login"
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -20 }}
@@ -614,67 +615,35 @@ export default function App() {
                         </div>
                       </div>
                       
-                      <p className="text-[9px] text-center text-zinc-600 font-bold uppercase tracking-widest px-8 pt-4 border-t border-zinc-800/50">
-                        Seguridad gestionada por Supabase Auth & RLS.
-                      </p>
-                    </div>
-
-                    <div className="w-full max-w-md mt-6 bg-zinc-900/90 backdrop-blur-xl border border-zinc-800 p-6 rounded-3xl shadow-xl space-y-4 relative z-10">
-                        <h2 className="text-xs font-black tracking-widest text-lime-400 uppercase text-center flex items-center justify-center gap-2 italic">
-                          <Smartphone className="w-4 h-4 text-lime-400" /> ACCESO MÓVIL (PWA & APK)
-                        </h2>
-                        
-                        <div className="grid grid-cols-1 gap-3">
-                          {/* Android Download link */}
+                      <div className="flex flex-col gap-3 px-4 py-5 border-t border-zinc-800/50">
+                        <p className="text-[10px] text-center text-zinc-500 font-black uppercase tracking-[0.2em] mb-1">Descarga la App Oficial</p>
+                        <div className="flex gap-2">
                           <a 
-                            href="https://drive.google.com/drive/folders/14wsw38TSpimH8rGvZFuDwk3UK0pDF881?usp=sharing" 
+                            href="https://apkpure.com/p/com.haminton.fitnesspro" 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            onClick={() => {
-                              try {
-                                Haptics.impact({ style: ImpactStyle.Light });
-                              } catch (e) {}
-                            }}
-                            className="flex items-center justify-between p-4 bg-zinc-800/50 hover:bg-zinc-800 hover:border-lime-400/45 border border-zinc-700/50 rounded-2xl transition-all group"
-                            id="android-download-button"
+                            className="flex-1 bg-zinc-900/50 border border-zinc-800 hover:border-lime-400 p-3 rounded-2xl flex flex-col items-center gap-1 transition-all group"
                           >
-                            <div className="flex items-center gap-3">
-                              <div className="p-2.5 bg-lime-400/10 text-lime-400 rounded-xl">
-                                <Smartphone className="w-5 h-5 text-lime-400" />
-                              </div>
-                              <div className="text-left">
-                                <p className="text-xs font-black text-white uppercase tracking-wider italic">Descargar para Android</p>
-                                <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wide">Instalar APK Directa (drive)</p>
-                              </div>
-                            </div>
-                            <Download className="w-4 h-4 text-zinc-500 group-hover:text-lime-400 transition-colors" />
+                            <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest group-hover:text-lime-400">Ver en</span>
+                            <span className="text-xs font-black text-white italic tracking-tighter">APKPURE</span>
                           </a>
-
-                          {/* iOS PWA Instructions Button */}
+                          <a 
+                            href="https://apkpure.com/p/com.haminton.fitnesspro" 
+                            className="flex-1 bg-lime-400/10 border border-lime-400/20 p-3 rounded-2xl flex flex-col items-center gap-1 hover:bg-lime-400/20 transition-all active:scale-95 group"
+                          >
+                            <span className="text-[9px] font-black text-lime-400 uppercase tracking-widest">Descarga</span>
+                            <span className="text-xs font-black text-white italic tracking-tighter uppercase">Directa</span>
+                          </a>
                           <button 
+                            type="button"
                             onClick={() => {
                               setShowIosInstructions(!showIosInstructions);
-                              try {
-                                Haptics.impact({ style: ImpactStyle.Light });
-                              } catch (e) {}
+                              try { Haptics.impact({ style: ImpactStyle.Light }); } catch (e) {}
                             }}
-                            className="flex items-center justify-between p-4 bg-zinc-800/50 hover:bg-zinc-800 hover:border-lime-400/45 border border-zinc-700/50 rounded-2xl transition-all group"
-                            id="ios-instructions-button"
+                            className={`flex-1 ${showIosInstructions ? 'bg-white/10 border-white/20' : 'bg-zinc-900/50 border-zinc-800'} border hover:border-white/40 p-3 rounded-2xl flex flex-col items-center gap-1 transition-all active:scale-95 group`}
                           >
-                            <div className="flex items-center gap-3">
-                              <div className="p-2.5 bg-neutral-100/10 text-zinc-250 rounded-xl">
-                                <Apple className="w-5 h-5 text-zinc-150" />
-                              </div>
-                              <div className="text-left">
-                                <p className="text-xs font-black text-white uppercase tracking-wider italic">Instalar en iOS (iPhone)</p>
-                                <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-wide">PWA paso a paso</p>
-                              </div>
-                            </div>
-                            {showIosInstructions ? (
-                              <ChevronUp className="w-4 h-4 text-zinc-500 group-hover:text-lime-400 transition-colors" />
-                            ) : (
-                              <ChevronDown className="w-4 h-4 text-zinc-500 group-hover:text-lime-400 transition-colors" />
-                            )}
+                            <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest group-hover:text-white text-center">Instalar</span>
+                            <span className="text-xs font-black text-white italic tracking-tighter uppercase text-center">iPhone / iOS</span>
                           </button>
                         </div>
 
@@ -684,39 +653,35 @@ export default function App() {
                               initial={{ opacity: 0, height: 0 }}
                               animate={{ opacity: 1, height: "auto" }}
                               exit={{ opacity: 0, height: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="space-y-3 overflow-hidden"
-                              id="ios-instructions-container"
+                              className="overflow-hidden"
                             >
-                              <div className="bg-zinc-950/70 p-4 rounded-2xl border border-zinc-800 space-y-3 text-xs leading-relaxed">
-                                <p className="font-black text-white text-center uppercase tracking-widest text-[10px] text-lime-400 italic">
+                              <div className="bg-zinc-950/50 p-4 rounded-2xl border border-zinc-800/80 space-y-3 mt-1">
+                                <p className="font-black text-zinc-500 text-center uppercase tracking-widest text-[9px] italic">
                                   Pasos para usar en iPhone
                                 </p>
                                 
-                                <ol className="list-decimal list-inside space-y-2 text-zinc-400 text-[11px] font-medium">
-                                  <li>Abre <span className="text-white font-bold">Safari</span> e ingresa al enlace oficial:
-                                    <a 
-                                      href="https://fitness-bljx.onrender.com" 
-                                      target="_blank" 
-                                      rel="noopener noreferrer" 
-                                      className="block text-lime-400 hover:underline mt-1 break-all font-mono font-normal"
-                                    >
-                                      https://fitness-bljx.onrender.com <ExternalLink className="w-3 h-3 inline pb-0.5" />
-                                    </a>
-                                  </li>
-                                  <li>Toca el botón de <span className="text-white font-bold">Compartir</span> (<Share className="w-3 h-3 inline text-white mx-0.5" />) en la barra inferior de Safari.</li>
-                                  <li>Desliza hacia abajo y presiona <span className="text-white font-bold">"Agregar al inicio"</span> (o <span className="text-white font-bold">"Add to Home Screen"</span>) (<span className="text-lime-400 font-bold font-mono">+</span>).</li>
+                                <ol className="list-decimal list-inside space-y-1.5 text-zinc-400 text-[10px] font-medium">
+                                  <li>Abre <span className="text-white font-bold">Safari</span> e ingresa al enlace oficial de la App.</li>
+                                  <li>Toca el botón de <span className="text-white font-bold">Compartir</span> (<Share className="w-3 h-3 inline text-white mx-0.5" />) en Safari.</li>
+                                  <li>Desliza y presiona <span className="text-white font-bold">"Agregar al inicio"</span> (<span className="text-lime-400 font-bold">+</span>).</li>
                                   <li>Toca <span className="text-white font-bold">"Agregar"</span> en la esquina superior derecha.</li>
                                 </ol>
                                 
-                                <div className="text-[10px] text-zinc-500 text-center uppercase tracking-wide border-t border-zinc-800/80 pt-2 font-bold">
-                                  ¡Y Listo! Se creará un acceso directo en tu pantalla de inicio que funciona como App Nativa.
+                                <div className="text-[9px] text-zinc-600 text-center uppercase tracking-wide border-t border-zinc-800/80 pt-2 font-bold leading-relaxed">
+                                  Esto creará un acceso directo en tu pantalla que funciona como App Nativa.
                                 </div>
                               </div>
                             </motion.div>
                           )}
                         </AnimatePresence>
                       </div>
+
+                      <p className="text-[9px] text-center text-zinc-600 font-bold uppercase tracking-widest px-8 pt-4 border-t border-zinc-800/40">
+                        Seguridad gestionada por Supabase Auth & RLS.
+                        <br />
+                        <a href="/mobile/privacy" className="inline-block mt-2 text-zinc-500 hover:text-lime-400 transition-colors">Ver Política de Privacidad</a>
+                      </p>
+                    </div>
                     </motion.div>
                 } />
               </Routes>

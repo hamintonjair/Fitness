@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, Timer, MoreHorizontal, Activity, ArrowRight, Plus, Play, X, Zap, Target, Dumbbell } from 'lucide-react';
+import { Check, ChevronLeft, Timer, MoreHorizontal, Activity, ArrowRight, Plus, Play, X, Zap, Target, Dumbbell, Info } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -424,6 +424,23 @@ export function ActiveWorkout() {
     return () => clearInterval(timer);
   }, [activeTimerSet, restTimeLeft, isPaused]);
 
+  const [selectedExerciseInfo, setSelectedExerciseInfo] = useState<Exercise | null>(null);
+
+  const getEmbedUrl = (url?: string) => {
+    if (!url) return null;
+    if (url.includes('youtube.com/embed/')) return url;
+    if (url.includes('youtube.com/shorts/')) return url.replace('youtube.com/shorts/', 'youtube.com/embed/');
+    if (url.includes('youtube.com/watch?v=')) {
+      const id = url.split('v=')[1].split('&')[0];
+      return `https://www.youtube.com/embed/${id}`;
+    }
+    if (url.includes('youtu.be/')) {
+      const id = url.split('/').pop()?.split('?')[0];
+      return `https://www.youtube.com/embed/${id}`;
+    }
+    return url;
+  };
+
   const formatTime = (s: number) => {
     const mins = Math.floor(s / 60);
     const secs = s % 60;
@@ -717,9 +734,18 @@ export function ActiveWorkout() {
                       </span>
                       <h3 className="text-xl font-black uppercase italic tracking-tight text-white">{ex.exercise.name}</h3>
                     </div>
-                    <div className="flex items-center gap-2 text-zinc-500">
-                      <Timer className="w-4 h-4" />
-                      <span className="text-[10px] font-black uppercase tracking-widest">60s</span>
+                    <div className="flex items-center gap-4">
+                      <button 
+                        onClick={() => setSelectedExerciseInfo(ex.exercise)}
+                        className="text-[9px] font-black uppercase tracking-widest text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1.5"
+                      >
+                        <Info className="w-3.5 h-3.5" />
+                        Ver Técnica
+                      </button>
+                      <div className="flex items-center gap-2 text-zinc-500">
+                        <Timer className="w-4 h-4" />
+                        <span className="text-[10px] font-black uppercase tracking-widest">60s</span>
+                      </div>
                     </div>
                   </div>
 
@@ -1045,6 +1071,89 @@ export function ActiveWorkout() {
                 >
                   Continuar Entrenando
                 </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Exercise Info Modal */}
+      <AnimatePresence>
+        {selectedExerciseInfo && (
+          <div className="fixed inset-0 z-[120] flex items-center justify-center p-4">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSelectedExerciseInfo(null)}
+              className="absolute inset-0 bg-black/95 backdrop-blur-2xl"
+            />
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="relative w-full max-w-lg bg-[#0A0A0F] border border-white/10 rounded-[3rem] overflow-hidden shadow-2xl flex flex-col max-h-[85vh]"
+            >
+              <button 
+                onClick={() => setSelectedExerciseInfo(null)}
+                className="absolute top-6 right-6 w-10 h-10 rounded-full bg-black/50 backdrop-blur-md flex items-center justify-center text-white z-10 border border-white/10"
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="overflow-y-auto no-scrollbar">
+                <div className="h-48 bg-zinc-900 relative overflow-hidden">
+                  <img 
+                    src={selectedExerciseInfo.image_url || getExerciseImage(selectedExerciseInfo.name, selectedExerciseInfo.category)} 
+                    alt={selectedExerciseInfo.name} 
+                    className="w-full h-full object-cover opacity-60"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] to-transparent" />
+                </div>
+
+                <div className="p-8 space-y-8">
+                  <div className="space-y-3 text-center">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-indigo-400 bg-indigo-500/10 px-4 py-1.5 rounded-full border border-indigo-500/20 inline-block">
+                      {selectedExerciseInfo.category}
+                    </span>
+                    <h2 className="text-3xl font-black text-white uppercase italic tracking-tighter leading-none">{selectedExerciseInfo.name}</h2>
+                  </div>
+
+                  {selectedExerciseInfo.description && (
+                    <div className="space-y-3 bg-[#151520] p-6 rounded-3xl border border-white/5">
+                      <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Puntos Clave</h4>
+                      <p className="text-zinc-300 text-xs leading-relaxed font-semibold italic">
+                        {selectedExerciseInfo.description}
+                      </p>
+                    </div>
+                  )}
+
+                  {selectedExerciseInfo.video_url && getEmbedUrl(selectedExerciseInfo.video_url) && (
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-2">
+                        <Play className="w-3 h-3 text-indigo-400 fill-indigo-400" />
+                        <h4 className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Video Tutorial</h4>
+                      </div>
+                      <div className="aspect-video rounded-[2rem] overflow-hidden border border-white/10 bg-zinc-950 relative">
+                        <iframe 
+                          src={getEmbedUrl(selectedExerciseInfo.video_url)!} 
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                          allowFullScreen
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="pt-2">
+                    <button 
+                      onClick={() => setSelectedExerciseInfo(null)}
+                      className="w-full py-5 bg-zinc-900 text-white font-black uppercase text-[10px] tracking-widest rounded-2xl transition-all border border-white/5 active:scale-95"
+                    >
+                      Continuar Entrenando
+                    </button>
+                  </div>
+                </div>
               </div>
             </motion.div>
           </div>
