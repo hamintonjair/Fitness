@@ -82,6 +82,10 @@ GRANT ALL ON public.sale_items TO authenticated;
 GRANT ALL ON public.check_in_logs TO authenticated;
 GRANT ALL ON public.check_in_logs TO service_role;
 
+-- Permitir eliminación en check_in_logs para usuarios autenticados (Limpieza de Tótem)
+DROP POLICY IF EXISTS "everyone_delete_checkins" ON public.check_in_logs;
+CREATE POLICY "everyone_delete_checkins" ON public.check_in_logs FOR DELETE TO authenticated USING (true);
+
 -- Asegurar unicidad de email en profiles para prevenir duplicidad usuario/cliente (insensible a Mayúsculas)
 DROP INDEX IF EXISTS public.profiles_email_lower_unique_idx;
 CREATE UNIQUE INDEX profiles_email_lower_unique_idx ON public.profiles (LOWER(email));

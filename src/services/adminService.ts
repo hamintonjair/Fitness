@@ -1514,10 +1514,11 @@ export const adminService = {
   },
 
   async clearAllCheckinLogs() {
+    // Usamos un filtro que siempre sea verdadero para borrar todo
     const { error } = await supabase
       .from('check_in_logs')
       .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
+      .gte('created_at', '1970-01-01'); // Borrar todo desde el inicio de los tiempos
     
     if (error) throw error;
   },
