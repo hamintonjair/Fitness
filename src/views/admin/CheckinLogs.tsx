@@ -10,7 +10,8 @@ import {
   Calendar, 
   Clock, 
   Smartphone,
-  ShieldAlert
+  ShieldAlert,
+  Trash2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -37,6 +38,8 @@ export default function CheckinLogs() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [currentPage, setCurrentPage] = useState(1);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [clearing, setClearing] = useState(false);
   const itemsPerPage = 12;
 
   useEffect(() => {
@@ -53,6 +56,20 @@ export default function CheckinLogs() {
       console.error('Error fetching checkin logs:', error);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleClearAll() {
+    setClearing(true);
+    try {
+      await adminService.clearAllCheckinLogs();
+      setLogs([]);
+      setShowClearConfirm(false);
+    } catch (error) {
+      console.error('Error clearing logs:', error);
+      alert('Error al limpiar el historial. Verifique su conexión o permisos.');
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -122,15 +139,71 @@ export default function CheckinLogs() {
           <h1 className="text-3xl font-black text-white italic uppercase tracking-tighter">Registro de Tótem</h1>
           <p className="text-zinc-500 font-medium italic">Historial de validación de membresías y control de accesos en tiempo real</p>
         </div>
-        <button
-          onClick={loadLogs}
-          disabled={loading}
-          className="self-start md:self-auto flex items-center gap-2 px-5 py-3 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs uppercase tracking-wider border border-zinc-800 transition-all select-none hover:scale-102 cursor-pointer"
-        >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Actualizar Registros
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowClearConfirm(true)}
+            className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold text-xs uppercase tracking-wider border border-red-500/20 transition-all cursor-pointer"
+          >
+            <Trash2 className="w-4 h-4" />
+            Limpiar Todo
+          </button>
+          <button
+            onClick={loadLogs}
+            disabled={loading}
+            className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-zinc-900 hover:bg-zinc-800 text-white font-bold text-xs uppercase tracking-wider border border-zinc-800 transition-all select-none hover:scale-102 cursor-pointer"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            Actualizar
+          </button>
+        </div>
       </div>
+
+      {/* Confirmation Modal */}
+      <AnimatePresence>
+        {showClearConfirm && (
+          <div className="fixed inset-0 z-[150] flex items-center justify-center p-6">
+            <motion.div 
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+              onClick={() => setShowClearConfirm(false)}
+            />
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0, y: 20 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.9, opacity: 0, y: 20 }}
+              className="relative bg-zinc-900 border border-white/10 w-full max-w-sm p-8 rounded-[2.5rem] space-y-6 shadow-2xl"
+            >
+              <div className="text-center space-y-4">
+                <div className="w-20 h-20 bg-red-500/10 border border-red-500/20 rounded-3xl flex items-center justify-center mx-auto">
+                   <Trash2 className="w-10 h-10 text-red-500" />
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-2xl font-black italic uppercase tracking-tighter text-white">¿Borrar Historial?</h3>
+                  <p className="text-zinc-500 text-sm font-medium">Esta acción eliminará todos los registros de acceso actuales de forma permanente.</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 pt-2">
+                <button 
+                  onClick={() => setShowClearConfirm(false)}
+                  className="bg-zinc-800 hover:bg-zinc-700 text-white p-4 rounded-2xl font-black uppercase text-xs tracking-widest transition-all"
+                >
+                  Cancelar
+                </button>
+                <button 
+                  onClick={handleClearAll}
+                  disabled={clearing}
+                  className="bg-red-600 hover:bg-red-500 text-white p-4 rounded-2xl font-black uppercase text-xs tracking-widest transition-all shadow-lg shadow-red-500/20 flex items-center justify-center gap-2"
+                >
+                  {clearing ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Confirmar'}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Metrics Banner */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

@@ -79,6 +79,8 @@ GRANT ALL ON public.cash_register_sessions TO authenticated;
 GRANT ALL ON public.cash_register_sessions TO service_role;
 GRANT ALL ON public.sales TO authenticated;
 GRANT ALL ON public.sale_items TO authenticated;
+GRANT ALL ON public.check_in_logs TO authenticated;
+GRANT ALL ON public.check_in_logs TO service_role;
 
 -- Asegurar unicidad de email en profiles para prevenir duplicidad usuario/cliente (insensible a Mayúsculas)
 DROP INDEX IF EXISTS public.profiles_email_lower_unique_idx;

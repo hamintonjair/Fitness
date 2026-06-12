@@ -1493,15 +1493,33 @@ export const adminService = {
   },
 
   async cleanupCheckinLogs() {
-    const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
+    try {
+      const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+      const { error } = await supabase
+        .from('check_in_logs')
+        .delete()
+        .lt('created_at', oneHourAgo);
+      
+      if (error) {
+        // Silently log or handle 403 to prevent annoying the user if DB grants aren't applied
+        if (error.code === '42501') {
+          console.warn('⚠️ No hay permisos para limpiar logs (RLS/Grant). Ejecuta SUPABASE_RUN_NOW.sql');
+        } else {
+          console.error('Error cleaning up checkin logs:', error);
+        }
+      }
+    } catch (e) {
+      console.warn('Non-blocking error in cleanupCheckinLogs:', e);
+    }
+  },
+
+  async clearAllCheckinLogs() {
     const { error } = await supabase
       .from('check_in_logs')
       .delete()
-      .lt('created_at', fiveHoursAgo);
+      .neq('id', '00000000-0000-0000-0000-000000000000'); // Delete all
     
-    if (error) {
-      console.error('Error cleaning up checkin logs:', error);
-    }
+    if (error) throw error;
   },
 
   async getRecentCheckins() {
