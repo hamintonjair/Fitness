@@ -4,7 +4,7 @@ import { settingsService } from '../../services/settingsService';
 import { useToastStore } from '../../store/useToastStore';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../store/useAuthStore';
-import { User, MoreHorizontal, CheckCircle2, Search, XCircle, ChevronRight, Dumbbell, Plus, X, Edit, Trash2, UserPlus, ShieldCheck, CreditCard, DollarSign, Target, UserCheck, Phone, Cake, Eye, Calendar } from 'lucide-react';
+import { User, MoreHorizontal, CheckCircle2, Search, XCircle, ChevronRight, Dumbbell, Plus, X, Edit, Trash2, UserPlus, ShieldCheck, CreditCard, DollarSign, Target, UserCheck, Phone, Cake, Eye, Calendar, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export function Clients() {
@@ -24,11 +24,14 @@ export function Clients() {
   const [selectedClient, setSelectedClient] = useState<any>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [clientToDelete, setClientToDelete] = useState<any>(null);
+  const [isDeactivateModalOpen, setIsDeactivateModalOpen] = useState(false);
+  const [clientForDeactivate, setClientForDeactivate] = useState<any>(null);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
   const [selectedClientForSubscription, setSelectedClientForSubscription] = useState<any>(null);
-  const [subscriptionPlan, setSubscriptionPlan] = useState<'monthly' | 'yearly'>('monthly');
+  const [subscriptionPlan, setSubscriptionPlan] = useState<'monthly' | 'yearly' | 'hourly'>('monthly');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer'>('cash');
   const [paymentAmount, setPaymentAmount] = useState<string>('');
+  const [hourlyHours, setHourlyHours] = useState<string>('1');
 
   const [newClient, setNewClient] = useState({
     email: '',
@@ -36,7 +39,8 @@ export function Clients() {
     password: '',
     avatar_url: '',
     birth_date: '',
-    phone: ''
+    phone: '',
+    cedula: ''
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -114,7 +118,9 @@ export function Clients() {
 
     setUpdatingId(selectedClientForSubscription.id);
     try {
-      const months = subscriptionPlan === 'yearly' ? 12 : 1;
+      const durationValue = subscriptionPlan === 'yearly' ? 12 : 
+                           subscriptionPlan === 'hourly' ? Number(hourlyHours) : 1;
+      const durationUnit = subscriptionPlan === 'hourly' ? 'hours' : 'months';
       const amount = Number(paymentAmount) || 0;
       
       // Verificar si ya tiene suscripción para decidir si es activación nueva o renovación
@@ -123,11 +129,11 @@ export function Clients() {
       let subscription;
       if (hasActiveSubscription) {
         // Renovación/ampliación - extender desde el vencimiento actual
-        const result = await adminService.renewSubscription(selectedClientForSubscription.id, months, true, amount, paymentMethod);
+        const result = await adminService.renewSubscription(selectedClientForSubscription.id, durationValue, true, amount, paymentMethod, durationUnit);
         subscription = result.subscription;
       } else {
         // Activación nueva
-        subscription = await adminService.updateSubscription(selectedClientForSubscription.id, 'active', months, amount, paymentMethod);
+        subscription = await adminService.updateSubscription(selectedClientForSubscription.id, 'active', durationValue, amount, paymentMethod, durationUnit);
       }
       
       // Crear registro de pago
@@ -143,6 +149,7 @@ export function Clients() {
       setSubscriptionPlan('monthly');
       setPaymentMethod('cash');
       setPaymentAmount('15');
+      setHourlyHours('1');
     } catch (error: any) {
       console.error('Error activating subscription:', error);
       toast(error.message || 'Error al activar la suscripción', 'error');
@@ -197,7 +204,8 @@ export function Clients() {
       password: '',
       avatar_url: client.avatar_url || '',
       birth_date: client.birth_date || '',
-      phone: client.phone || ''
+      phone: client.phone || '',
+      cedula: client.cedula || ''
     });
     setIsEditMode(true);
     setIsModalOpen(true);
@@ -211,7 +219,8 @@ export function Clients() {
       password: '',
       avatar_url: client.avatar_url || '',
       birth_date: client.birth_date || '',
-      phone: client.phone || ''
+      phone: client.phone || '',
+      cedula: client.cedula || ''
     });
     setIsEditMode(true);
     setIsViewMode(true);
@@ -258,7 +267,8 @@ export function Clients() {
           full_name: newClient.full_name,
           avatar_url: newClient.avatar_url,
           birth_date: newClient.birth_date || null,
-          phone: newClient.phone || null
+          phone: newClient.phone || null,
+          cedula: newClient.cedula || null
         });
 
         if (newClient.password && newClient.password.trim()) {
@@ -276,10 +286,11 @@ export function Clients() {
           newClient.avatar_url,
           newClient.password
         );
-        if (profile?.id && (newClient.birth_date || newClient.phone)) {
+        if (profile?.id && (newClient.birth_date || newClient.phone || newClient.cedula)) {
           await adminService.updateProfile(profile.id, {
             birth_date: newClient.birth_date || null,
-            phone: newClient.phone || null
+            phone: newClient.phone || null,
+            cedula: newClient.cedula || null
           });
         }
         toast('Cliente registrado correctamente.', 'success');
@@ -306,7 +317,8 @@ export function Clients() {
       password: '',
       avatar_url: '',
       birth_date: '',
-      phone: ''
+      phone: '',
+      cedula: ''
     });
     setIsEditMode(false);
     setIsViewMode(false);
@@ -408,8 +420,9 @@ export function Clients() {
                   // Botón habilitado si:
                   // 1. No hay suscripción activa
                   // 2. O la suscripción activa está a 2 días o menos de expirar
-                  const isWithinLastTwoDays = sub && sub.end_date && 
-                    (new Date(sub.end_date).getTime() - new Date().getTime()) <= 2 * 24 * 60 * 60 * 1000;
+                  const diffMs = sub && sub.current_period_end ? new Date(sub.current_period_end).getTime() - new Date().getTime() : 0;
+                  const isWithinLastTwoDays = sub && sub.current_period_end && diffMs > 0 && diffMs <= 2 * 24 * 60 * 60 * 1000;
+                  const isExpired = sub && sub.current_period_end && diffMs <= 0;
                   
                   const isButtonDisabled = updatingId === profile.id || (isActive && !isWithinLastTwoDays);
                   
@@ -429,7 +442,7 @@ export function Clients() {
                               )}
                             </div>
                             {isActive && (
-                              <div className={`absolute -bottom-1 -right-1 bg-lime-400 border-zinc-900 flex items-center justify-center ${appSettings?.compact_mode ? "w-3.5 h-3.5 rounded-md border-[3px]" : "w-5 h-5 rounded-lg border-4"}`} />
+                              <div className={`absolute -bottom-1 -right-1 border-zinc-900 flex items-center justify-center ${isWithinLastTwoDays ? 'bg-amber-400' : 'bg-lime-400'} ${appSettings?.compact_mode ? "w-3.5 h-3.5 rounded-md border-[3px]" : "w-5 h-5 rounded-lg border-4"}`} />
                             )}
                           </div>
                           <div>
@@ -449,6 +462,12 @@ export function Clients() {
                                   <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md font-mono" title="Teléfono / Celular">
                                     <Phone className="w-3 h-3 text-cyan-400" />
                                     {profile.phone}
+                                  </span>
+                                )}
+                                {profile.cedula && (
+                                  <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md font-mono" title="Cédula">
+                                    <User className="w-3 h-3 text-amber-400" />
+                                    CC: {profile.cedula}
                                   </span>
                                 )}
                               </div>
@@ -492,15 +511,47 @@ export function Clients() {
                          </div>
                       </td>
                       <td className={appSettings?.compact_mode ? "px-6 py-3" : "px-8 py-6"}>
-                        <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider ${
-                          isActive 
-                            ? 'bg-lime-400/10 text-lime-400 shadow-lg shadow-lime-500/5' 
-                            : 'bg-zinc-800/50 text-zinc-500 italic'
-                        }`}>
-                          <div className={`w-2 h-2 rounded-full ${
-                             isActive ? 'bg-lime-400 shadow-[0_0_8px_rgba(163,230,53,0.6)]' : 'bg-zinc-700'
-                          }`} />
-                          {isActive ? (sub.plan_type === 'yearly' ? 'Plan Anual' : 'Plan Mensual') : 'Sin Membresía'}
+                        <div className="flex flex-col gap-1.5">
+                          <div className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-[11px] font-black uppercase tracking-wider ${
+                            isActive 
+                              ? isWithinLastTwoDays
+                                ? 'bg-amber-400/10 text-amber-400 shadow-lg shadow-amber-500/5'
+                                : 'bg-lime-400/10 text-lime-400 shadow-lg shadow-lime-500/5' 
+                              : 'bg-zinc-800/50 text-zinc-500 italic'
+                          }`}>
+                            <div className={`w-2 h-2 rounded-full ${
+                               isActive 
+                                 ? isWithinLastTwoDays
+                                   ? 'bg-amber-400 shadow-[0_0_8px_rgba(251,191,36,0.6)]'
+                                   : 'bg-lime-400 shadow-[0_0_8px_rgba(163,230,53,0.6)]' 
+                                 : 'bg-zinc-700'
+                            }`} />
+                            {isActive ? (
+                              sub.plan_type === 'yearly' ? 'Plan Anual' : 
+                              sub.plan_type === 'hourly' ? 'Membresía por Horas' : 'Plan Mensual'
+                            ) : 'Sin Membresía'}
+                          </div>
+                          {isActive && sub.current_period_end && (
+                            <div className="flex items-center gap-1 px-2 text-[10px]">
+                              {isWithinLastTwoDays ? (
+                                <span className="text-amber-400 font-bold uppercase tracking-wide flex items-center gap-1 animate-pulse">
+                                  <AlertTriangle className="w-3 h-3 text-amber-400 shrink-0" />
+                                  ¡Vence en{' '}
+                                  {(() => {
+                                    const diffHours = Math.ceil(diffMs / (1000 * 60 * 60));
+                                    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+                                    if (diffHours <= 48) return `${diffHours} hs`;
+                                    return `${diffDays} días`;
+                                  })()}
+                                  !
+                                </span>
+                              ) : (
+                                <span className="text-zinc-500 font-mono">
+                                  Vence: {new Date(sub.current_period_end).toLocaleDateString()}
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </td>
                       <td className={appSettings?.compact_mode ? "px-6 py-3" : "px-8 py-6"}>
@@ -542,6 +593,19 @@ export function Clients() {
                               >
                                 {isActive && !isWithinLastTwoDays ? 'Membresía Activa' : 'Membresía'}
                               </button>
+                              {isActive && (
+                                <button
+                                  disabled={updatingId === profile.id}
+                                  onClick={() => {
+                                    setClientForDeactivate(profile);
+                                    setIsDeactivateModalOpen(true);
+                                  }}
+                                  className="px-5 py-2.5 bg-red-500/15 text-red-400 border border-red-500/20 rounded-2xl text-[11px] font-black uppercase tracking-wider hover:bg-red-500/25 hover:text-red-300 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+                                  title="Desactivar / Cancelar Membresía"
+                                >
+                                  Cancelar Plan
+                                </button>
+                              )}
                             </>
                           ) : (
                             <button
@@ -698,6 +762,18 @@ export function Clients() {
 
                     <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800 flex items-center gap-3">
                       <div className="w-10 h-10 rounded-xl bg-zinc-900 flex items-center justify-center text-lime-400">
+                        <User className="w-5 h-5 text-amber-400" />
+                      </div>
+                      <div>
+                        <p className="text-[9px] font-black uppercase text-zinc-500 tracking-wider">Cédula / Documento</p>
+                        <p className="text-xs font-bold text-white mt-0.5 font-mono">
+                          {newClient.cedula ? newClient.cedula : 'Sin Registrar'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-800 flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-zinc-900 flex items-center justify-center text-lime-400">
                         <Phone className="w-5 h-5" />
                       </div>
                       <div>
@@ -736,7 +812,8 @@ export function Clients() {
                               {selectedClient.subscriptions[0].status === 'active' ? 'Activo' : 'Inactivo'}
                             </span>
                             <span className="text-zinc-400 font-bold">
-                              {selectedClient.subscriptions[0].plan_type === 'yearly' ? 'Plan Anual' : 'Plan Mensual'}
+                              {selectedClient.subscriptions[0].plan_type === 'yearly' ? 'Plan Anual' : 
+                               selectedClient.subscriptions[0].plan_type === 'hourly' ? 'Membresía por Horas' : 'Plan Mensual'}
                             </span>
                           </p>
                         </div>
@@ -871,6 +948,17 @@ export function Clients() {
                     />
                   </div>
 
+                  <div className="space-y-2 font-mono" key="client-form-cedula-input">
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Cédula / Documento de Identidad</label>
+                    <input 
+                      type="text" 
+                      placeholder="Ej: 10203040"
+                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold"
+                      value={newClient.cedula || ''}
+                      onChange={(e) => setNewClient({...newClient, cedula: e.target.value})}
+                    />
+                  </div>
+
                   {!isEditMode && (
                     <div className="space-y-2">
                       <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Contraseña Temporal</label>
@@ -999,6 +1087,94 @@ export function Clients() {
         )}
       </AnimatePresence>
 
+      {/* Modal de Confirmación de Desactivación de Membresía */}
+      <AnimatePresence>
+        {isDeactivateModalOpen && clientForDeactivate && (
+          <motion.div
+            key="deactivate-client-membership-modal"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[110] flex items-center justify-center p-6 bg-black/80 backdrop-blur-md"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-[2.5rem] overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.8)]"
+            >
+              <div className="p-8 space-y-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-2xl bg-red-500/10 flex items-center justify-center border border-red-500/20">
+                    <AlertTriangle className="w-7 h-7 text-red-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-black text-white italic uppercase tracking-tighter">
+                      Desactivar Membresía
+                    </h2>
+                    <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">
+                      Se cancelará de forma inmediata
+                    </p>
+                  </div>
+                </div>
+
+                <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-4 space-y-2">
+                  <p className="text-zinc-400 text-sm">
+                    ¿Estás seguro de desactivar la membresía de <span className="text-white font-bold">{clientForDeactivate.full_name || clientForDeactivate.email}</span>?
+                  </p>
+                  <p className="text-xs text-red-400 italic">
+                    El atleta no podrá realizar más entrenamientos o validar su ingreso en la app móvil.
+                  </p>
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => {
+                      setIsDeactivateModalOpen(false);
+                      setClientForDeactivate(null);
+                    }}
+                    className="flex-1 bg-zinc-800 text-white py-3.5 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-700 transition-all active:scale-95 border border-zinc-700 cursor-pointer"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (!clientForDeactivate) return;
+                      setUpdatingId(clientForDeactivate.id);
+                      try {
+                        await adminService.updateSubscription(clientForDeactivate.id, 'cancelled', 0);
+                        await loadClients();
+                        toast('Membresía desactivada correctamente.', 'success');
+                      } catch (e: any) {
+                        toast(e.message || 'Error al desactivar la membresía', 'error');
+                      } finally {
+                        setUpdatingId(null);
+                        setIsDeactivateModalOpen(false);
+                        setClientForDeactivate(null);
+                      }
+                    }}
+                    disabled={updatingId === clientForDeactivate.id}
+                    className="flex-1 bg-red-500 text-white py-3.5 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-red-600 transition-all active:scale-95 shadow-xl shadow-red-500/20 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    {updatingId === clientForDeactivate.id ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
+                        Desactivando...
+                      </>
+                    ) : (
+                      <>
+                        <AlertTriangle className="w-4 h-4" />
+                        Desactivar
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Modal de Activación de Suscripción */}
       <AnimatePresence>
         {isSubscriptionModalOpen && selectedClientForSubscription && (
@@ -1033,21 +1209,21 @@ export function Clients() {
                 <div className="space-y-4">
                   <div>
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1 block mb-2">Tipo de Plan</label>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-3 gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           setSubscriptionPlan('monthly');
                           setPaymentAmount('15');
                         }}
-                        className={`p-4 rounded-2xl border-2 transition-all ${
+                        className={`p-3 rounded-2xl border-2 transition-all ${
                           subscriptionPlan === 'monthly'
                             ? 'border-lime-400 bg-lime-400/10'
                             : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700'
                         }`}
                       >
-                        <div className="text-lg font-black text-white">Mensual</div>
-                        <div className="text-sm text-zinc-400">$15/mes</div>
+                        <div className="text-sm font-black text-white">Mensual</div>
+                        <div className="text-[10px] text-zinc-400">$15/mes</div>
                       </button>
                       <button
                         type="button"
@@ -1055,18 +1231,55 @@ export function Clients() {
                           setSubscriptionPlan('yearly');
                           setPaymentAmount('120');
                         }}
-                        className={`p-4 rounded-2xl border-2 transition-all ${
+                        className={`p-3 rounded-2xl border-2 transition-all ${
                           subscriptionPlan === 'yearly'
                             ? 'border-lime-400 bg-lime-400/10'
                             : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700'
                         }`}
                       >
-                        <div className="text-lg font-black text-white">Anual</div>
-                        <div className="text-sm text-zinc-400">$120/año</div>
-                        <div className="text-[10px] text-lime-400 font-black">Ahorra $60</div>
+                        <div className="text-sm font-black text-white">Anual</div>
+                        <div className="text-[10px] text-zinc-400">$120/año</div>
+                        <div className="text-[8px] text-lime-400 font-black">Ahorra $60</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSubscriptionPlan('hourly');
+                          setPaymentAmount('5');
+                        }}
+                        className={`p-3 rounded-2xl border-2 transition-all ${
+                          subscriptionPlan === 'hourly'
+                            ? 'border-lime-400 bg-lime-400/10'
+                            : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700'
+                        }`}
+                      >
+                        <div className="text-sm font-black text-white">Por Horas</div>
+                        <div className="text-[10px] text-zinc-400">Flexibilidad</div>
                       </button>
                     </div>
                   </div>
+
+                  {subscriptionPlan === 'hourly' && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="space-y-2 bg-zinc-950 p-4 rounded-2xl border border-zinc-800"
+                    >
+                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1 block">Número de Horas</label>
+                      <div className="flex items-center gap-3">
+                        <input
+                          type="number"
+                          value={hourlyHours}
+                          onChange={(e) => setHourlyHours(e.target.value)}
+                          min="1"
+                          max="72"
+                          className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-white font-bold focus:outline-none focus:border-lime-400 transition-all"
+                        />
+                        <span className="text-sm text-zinc-400 font-black uppercase italic">Horas totales</span>
+                      </div>
+                      <p className="text-[9px] text-zinc-500 italic uppercase font-medium">La membresía vencerá exactamente al cumplirse las horas desde {selectedClientForSubscription.subscriptions?.[0]?.status === 'active' ? 'el fin de su membresía actual' : 'este momento'}.</p>
+                    </motion.div>
+                  )}
 
                   <div>
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1 block mb-2">Método de Pago</label>
@@ -1129,6 +1342,7 @@ export function Clients() {
                       setSubscriptionPlan('monthly');
                       setPaymentMethod('cash');
                       setPaymentAmount('15');
+                      setHourlyHours('1');
                     }}
                     className="flex-1 bg-zinc-800 text-white py-3.5 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-700 transition-all active:scale-95 border border-zinc-700"
                   >

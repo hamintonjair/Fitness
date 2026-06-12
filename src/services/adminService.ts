@@ -77,11 +77,18 @@ export const adminService = {
     return data;
   },
 
-  async updateSubscription(userId: string, status: 'active' | 'expired' | 'cancelled', months: number = 1, amountPaid?: number, paymentMethod?: 'cash' | 'transfer') {
+  async updateSubscription(userId: string, status: 'active' | 'expired' | 'cancelled', durationValue: number = 1, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months') {
     // Usar directamente upsert para evitar error de RPC temporalmente
     const startDate = new Date();
     const endDate = new Date();
-    endDate.setMonth(endDate.getMonth() + months);
+    
+    if (durationUnit === 'months') {
+      endDate.setMonth(endDate.getMonth() + durationValue);
+    } else {
+      endDate.setHours(endDate.getHours() + durationValue);
+    }
+
+    const planType = durationUnit === 'hours' ? 'hourly' : (durationValue === 12 ? 'yearly' : 'monthly');
 
     const { data, error } = await withTimeout(
       supabase
@@ -89,7 +96,7 @@ export const adminService = {
         .upsert({
           user_id: userId,
           status,
-          plan_type: months === 12 ? 'yearly' : 'monthly',
+          plan_type: planType,
           current_period_start: startDate.toISOString(),
           current_period_end: endDate.toISOString(),
           amount_paid: amountPaid || 0,
@@ -130,7 +137,7 @@ export const adminService = {
     return data;
   },
 
-  async renewSubscription(userId: string, months: number = 1, extendFromCurrent: boolean = true, amountPaid?: number, paymentMethod?: 'cash' | 'transfer') {
+  async renewSubscription(userId: string, durationValue: number = 1, extendFromCurrent: boolean = true, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months') {
     // Obtener suscripción actual
     const { data: currentSub, error: subError } = await withTimeout(
       supabase
@@ -146,7 +153,12 @@ export const adminService = {
 
     let startDate = new Date();
     let endDate = new Date();
-    endDate.setMonth(endDate.getMonth() + months);
+    
+    if (durationUnit === 'months') {
+      endDate.setMonth(endDate.getMonth() + durationValue);
+    } else {
+      endDate.setHours(endDate.getHours() + durationValue);
+    }
 
     // Si existe suscripción y se debe extender desde el vencimiento actual
     if (currentSub && extendFromCurrent && currentSub.current_period_end) {
@@ -155,11 +167,15 @@ export const adminService = {
       if (currentEndDate > new Date()) {
         startDate = currentEndDate;
         endDate = new Date(currentEndDate);
-        endDate.setMonth(endDate.getMonth() + months);
+        if (durationUnit === 'months') {
+          endDate.setMonth(endDate.getMonth() + durationValue);
+        } else {
+          endDate.setHours(endDate.getHours() + durationValue);
+        }
       }
     }
 
-    const planType = months === 12 ? 'yearly' : 'monthly';
+    const planType = durationUnit === 'hours' ? 'hourly' : (durationValue === 12 ? 'yearly' : 'monthly');
 
     // Usar RPC o fallback directo
     const { data: rpcData, error: rpcError } = await withTimeout(
@@ -167,7 +183,7 @@ export const adminService = {
         target_id: userId,
         status: 'active',
         plan_type: planType,
-        months,
+        months: durationValue,
         amount_paid: amountPaid ?? 0,
         payment_method: paymentMethod ?? 'cash'
       }),
@@ -237,14 +253,11 @@ export const adminService = {
     const normalizedEmail = email.trim().toLowerCase();
     console.log('📡 [adminService] Creando usuario Auth + perfil:', normalizedEmail);
 
-    // 1. Verificar si el correo ya existe en la tabla profiles
-    const { data: existingProf } = await supabase
-      .from('profiles')
-      .select('id, email')
-      .eq('email', normalizedEmail)
-      .maybeSingle();
+    // 1. Verificar si el correo ya existe usando RPC (RLS friendly)
+    const { data: exists, error: checkError } = await supabase.rpc('check_email_exists', { email_to_check: normalizedEmail });
+    if (checkError) console.error('Error checking email:', checkError);
 
-    if (existingProf) {
+    if (exists) {
       throw new Error(`El correo electrónico '${normalizedEmail}' ya está registrado en el sistema.`);
     }
 
@@ -277,7 +290,8 @@ export const adminService = {
     }
 
     // 2. Comprobar si el usuario ya existía según la protección de enumeración de Supabase
-    if (data.user && data.user.identities && data.user.identities.length === 0) {
+    const userExists = data?.user && (!data.user.identities || data.user.identities.length === 0);
+    if (userExists) {
       throw new Error(
         `El correo electrónico '${normalizedEmail}' ya está registrado en el sistema de autenticación de Supabase.`
       );
@@ -444,6 +458,13 @@ export const adminService = {
 
   async getClients() {
     try {
+      // Auto-desactivar vencidos antes de listar
+      try {
+        await this.checkAndDeactivateExpiredSubscriptions();
+      } catch (e) {
+        console.error('Error running checkAndDeactivateExpiredSubscriptions before getClients:', e);
+      }
+
       // Primero obtener todos los clientes
       const { data: profiles, error: profilesError } = await withTimeout(
         supabase
@@ -535,14 +556,11 @@ export const adminService = {
     const normalizedEmail = email.trim().toLowerCase();
     console.log('📡 [adminService] Creando cliente Auth + perfil:', normalizedEmail);
 
-    // 1. Verificar si el correo ya existe en la tabla profiles
-    const { data: existingProf } = await supabase
-      .from('profiles')
-      .select('id, email')
-      .eq('email', normalizedEmail)
-      .maybeSingle();
+    // 1. Verificar si el correo ya existe usando RPC (RLS friendly)
+    const { data: exists, error: checkError } = await supabase.rpc('check_email_exists', { email_to_check: normalizedEmail });
+    if (checkError) console.error('Error checking email:', checkError);
 
-    if (existingProf) {
+    if (exists) {
       throw new Error(`El correo electrónico '${normalizedEmail}' ya está registrado en el sistema.`);
     }
 
@@ -575,7 +593,8 @@ export const adminService = {
     }
 
     // 2. Comprobar si el usuario ya existía según la protección de enumeración de Supabase
-    if (data.user && data.user.identities && data.user.identities.length === 0) {
+    const userExists = data?.user && (!data.user.identities || data.user.identities.length === 0);
+    if (userExists) {
       throw new Error(
         `El correo electrónico '${normalizedEmail}' ya está registrado en el sistema de autenticación de Supabase.`
       );
@@ -1006,7 +1025,56 @@ export const adminService = {
     return chartData;
   },
 
+  async checkAndDeactivateExpiredSubscriptions() {
+    try {
+      const { data: activeSubs, error } = await withTimeout(
+        supabase
+          .from('subscriptions')
+          .select('id, user_id, current_period_end, status')
+          .eq('status', 'active'),
+        10000,
+        'consultar vencimientos'
+      );
+
+      if (error) {
+        console.error('Error fetching active subs for expiration check:', error);
+        return;
+      }
+
+      if (!activeSubs || activeSubs.length === 0) return;
+
+      const now = new Date();
+      const expiredSubs = activeSubs.filter(sub => {
+        if (!sub.current_period_end) return false;
+        return new Date(sub.current_period_end) <= now;
+      });
+
+      if (expiredSubs.length > 0) {
+        console.log(`[Auto-Expiration] actualizando ${expiredSubs.length} suscripciones vencidas...`);
+        for (const sub of expiredSubs) {
+          // Actualizar suscripción a 'expired'
+          await withTimeout(
+            supabase
+              .from('subscriptions')
+              .update({ status: 'expired', updated_at: new Date().toISOString() })
+              .eq('id', sub.id),
+            5000,
+            'vencer suscripción individual'
+          );
+        }
+      }
+    } catch (e) {
+      console.error('Error in checkAndDeactivateExpiredSubscriptions:', e);
+    }
+  },
+
   async getSubscriptions() {
+    try {
+      await this.checkAndDeactivateExpiredSubscriptions();
+    } catch (e) {
+      console.error('Error running checkAndDeactivateExpiredSubscriptions before getSubscriptions:', e);
+    }
+
     const { data, error } = await withTimeout(
       supabase
         .from('subscriptions')
@@ -1150,7 +1218,12 @@ export const adminService = {
       .from('sales')
       .select(`
         *,
-        profiles (email, full_name, avatar_url)
+        client:user_id (email, full_name, avatar_url),
+        seller:seller_id (full_name),
+        items:sale_items (
+          *,
+          product:products (name)
+        )
       `)
       .order('created_at', { ascending: false });
     
@@ -1158,7 +1231,17 @@ export const adminService = {
       console.error('Error fetching sales from Supabase:', error);
       throw error;
     }
-    return data || [];
+    
+    // Map product name back to product_name for frontend compatibility if needed
+    const mappedData = (data || []).map(sale => ({
+      ...sale,
+      items: (sale.items || []).map((item: any) => ({
+        ...item,
+        product_name: item.product?.name || 'Producto'
+      }))
+    }));
+
+    return mappedData;
   },
 
   async createSale(sale: {
@@ -1174,6 +1257,7 @@ export const adminService = {
       .from('sales')
       .insert({
         user_id: sale.user_id,
+        seller_id: sale.seller_id,
         total_amount: sale.total_amount,
         payment_status: sale.payment_status,
         payment_method: sale.payment_method,
@@ -1234,7 +1318,7 @@ export const adminService = {
       }
     }
 
-    return saleData;
+    return { ...saleData, items: sale.items };
   },
 
   async payPendingSale(saleId: string, paymentMethod: 'cash' | 'transfer') {
@@ -1378,5 +1462,275 @@ export const adminService = {
       planDistribution,
       muscleGroupDistribution
     };
+  },
+
+  async getCheckinLogs() {
+    try {
+      const { data, error } = await supabase
+        .from('check_in_logs')
+        .select(`
+          *,
+          profiles:user_id (
+            full_name,
+            avatar_url,
+            phone,
+            cedula,
+            email
+          )
+        `)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) {
+        // If the table doesn't exist yet, we will return an empty array gracefully to prevent breaking
+        console.warn('⚠️ Table check_in_logs might not exist yet:', error.message);
+        return [];
+      }
+      return data || [];
+    } catch (e) {
+      console.error('Error in getCheckinLogs:', e);
+      return [];
+    }
+  },
+
+  async cleanupCheckinLogs() {
+    const fiveHoursAgo = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString();
+    const { error } = await supabase
+      .from('check_in_logs')
+      .delete()
+      .lt('created_at', fiveHoursAgo);
+    
+    if (error) {
+      console.error('Error cleaning up checkin logs:', error);
+    }
+  },
+
+  async getRecentCheckins() {
+    try {
+      const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+      const { data, error } = await supabase
+        .from('check_in_logs')
+        .select(`
+          *,
+          profiles:user_id (
+            full_name
+          )
+        `)
+        .gte('created_at', tenMinutesAgo)
+        .order('created_at', { ascending: false });
+      
+      if (error) {
+        console.warn('⚠️ Error fetching recent checkins (possibly table does not exist):', error.message);
+        return [];
+      }
+      return data || [];
+    } catch (e) {
+      console.error('Error in getRecentCheckins:', e);
+      return [];
+    }
+  },
+
+  // CASH REGISTER SESSIONS (ARQUEOS)
+  async getCashRegisterHistory() {
+    try {
+      const { data, error } = await supabase
+        .from('cash_register_sessions')
+        .select('*')
+        .order('opened_at', { ascending: false });
+      
+      if (error) {
+        console.warn('⚠️ Error fetching cash register history:', error.message);
+        return [];
+      }
+      return data || [];
+    } catch (e) {
+      console.error('Error in getCashRegisterHistory:', e);
+      return [];
+    }
+  },
+
+  async openCashRegister(openingData: any) {
+    try {
+      const { data, error } = await supabase
+        .from('cash_register_sessions')
+        .insert({
+          opened_at: openingData.openedAt,
+          opened_by: openingData.openedBy,
+          opening_balance: openingData.openingBalance,
+          is_open: true,
+          notes: openingData.notes || ''
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      return data;
+    } catch (e) {
+      console.error('Error opening cash register:', e);
+      throw e;
+    }
+  },
+
+  async closeCashRegister(sessionId: string, closingData: any) {
+    try {
+      const { data, error } = await supabase
+        .from('cash_register_sessions')
+        .update({
+          closed_at: closingData.closedAt,
+          cash_inflows: closingData.cashInflows,
+          transfer_inflows: closingData.transferInflows,
+          expected_balance: closingData.expectedBalance,
+          actual_balance: closingData.actualBalanceEntered,
+          difference: closingData.difference,
+          notes: closingData.notes,
+          is_open: false
+        })
+        .eq('id', sessionId)
+        .select()
+        .single();
+      
+      if (error) throw error;
+      return data;
+    } catch (e) {
+      console.error('Error closing cash register:', e);
+      throw e;
+    }
+  },
+
+  async getCurrentOpenSession() {
+    try {
+      const { data, error } = await supabase
+        .from('cash_register_sessions')
+        .select('*')
+        .eq('is_open', true)
+        .order('opened_at', { ascending: false })
+        .maybeSingle();
+      
+      if (error) {
+        console.warn('⚠️ Error fetching current open session:', error.message);
+        return null;
+      }
+      return data;
+    } catch (e) {
+      console.error('Error in getCurrentOpenSession:', e);
+      return null;
+    }
+  },
+
+  async validateCheckin(enteredCedula: string) {
+    try {
+      const cleanCedula = enteredCedula.trim();
+      if (!cleanCedula) {
+        return { success: false, error: 'Debes ingresar un número de identificación válido.' };
+      }
+
+      // 1. Search for matching profiles (by cedula, phone, or email)
+      const { data: profiles, error: profileErr } = await supabase
+        .rpc('get_profile_by_cedula', { target_cedula: cleanCedula });
+
+      if (profileErr) throw profileErr;
+
+      // Profile found (or not)
+      const profile = profiles && profiles.length > 0 ? profiles[0] : null;
+      console.log('DEBUG: Found profile:', profile);
+
+      if (!profile) {
+        // Try logging entry attempt as NOT_FOUND (gracefully bypasses if table not created yet)
+        try {
+          await supabase.from('check_in_logs').insert({
+            athlete_name: 'Desconocido',
+            cedula_entered: cleanCedula,
+            status: 'not_found',
+            error_message: 'No se encontró ningún atleta con esta identificación.'
+          });
+        } catch (dbErr) {
+          console.warn('Logging check-in failed (possibly table does not exist yet):', dbErr);
+        }
+
+        return {
+          success: false,
+          error: 'No se encontró ningún atleta registrado con esta identificación/cédula.'
+        };
+      }
+
+      // 2. Profile found. Get their subscriptions.
+      const { data: subscriptions, error: subErr } = await supabase
+        .from('subscriptions')
+        .select('*')
+        .eq('user_id', profile.id);
+      
+      if (subErr) {
+        console.error('DEBUG: Error fetching subscriptions:', subErr);
+        throw subErr;
+      }
+
+      console.log('DEBUG: Subscriptions found for user:', profile.id, JSON.stringify(subscriptions, null, 2));
+
+      const activeSub = (subscriptions || []).find(sub => {
+        const isCurrentActive = sub.status === 'active' || sub.status === 'trialing';
+        // Ensure endDate is valid
+        const endDate = sub.current_period_end ? new Date(sub.current_period_end) : new Date(0);
+        const now = new Date();
+        const isNotExpired = endDate.getTime() > now.getTime();
+        
+        return isCurrentActive && isNotExpired;
+      });
+
+      if (!activeSub) {
+        // Check if there is an expired/cancelled sub to list end date
+        const latestSub = (subscriptions || []).sort((a, b) => 
+          new Date(b.current_period_end).getTime() - new Date(a.current_period_end).getTime()
+        )[0];
+
+        const expirationDate = latestSub ? new Date(latestSub.current_period_end).toLocaleDateString('es-CO') : 'Sin suscripción';
+        const errMsg = latestSub ? `Membresía vencida el ${expirationDate}.` : 'No tiene membresía asignada.';
+
+        // Try logging entry attempt as EXPIRED
+        try {
+          await supabase.from('check_in_logs').insert({
+            user_id: profile.id,
+            athlete_name: profile.full_name,
+            cedula_entered: cleanCedula,
+            status: 'expired',
+            error_message: errMsg
+          });
+        } catch (dbErr) {
+          console.warn('Logging check-in failed:', dbErr);
+        }
+
+        return {
+          success: false,
+          athlete: profile,
+          subscriptionStatus: latestSub?.status || 'inactive',
+          expirationDate,
+          error: errMsg
+        };
+      }
+
+      // 3. Subscription is valid and active!
+      const expirationDate = new Date(activeSub.current_period_end).toLocaleDateString('es-CO');
+
+      // Try logging entry attempt as SUCCESS
+      try {
+        await supabase.from('check_in_logs').insert({
+          user_id: profile.id,
+          athlete_name: profile.full_name,
+          cedula_entered: cleanCedula,
+          status: 'success'
+        });
+      } catch (dbErr) {
+        console.warn('Logging check-in failed:', dbErr);
+      }
+
+      return {
+        success: true,
+        athlete: profile,
+        subscriptionStatus: activeSub.status,
+        expirationDate
+      };
+
+    } catch (e: any) {
+      console.error('Error in validateCheckin:', e);
+      return { success: false, error: `Error de servidor: ${e.message || e}` };
+    }
   }
 };

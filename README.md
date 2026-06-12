@@ -117,9 +117,10 @@ Diseñado con un enfoque móvil nativo, es el compañero diario del atleta para 
 - **Mapeo de Macros y Calorías**: Visualizador dinámico de consumo de calorías en tres apartados principales: Proteínas, Carbohidratos y Grasas.
 - **Planificador de Comidas**: Calendario integrado para organizar platos diarios y añadir ingredientes personalizados.
 
-### 7. Perfil de Usuario y Gráficos (`Profile.tsx`)
+### 7. Perfil de Usuario, Gráficos y Facturación (`Profile.tsx`)
 - **Evolución Física**: Registro histórico de peso corporal, porcentaje de grasa, agua y métricas de cinta métrica.
 - **Gráficos Interactivos**: Diagramas con curvas de tendencia que visualizan el proceso físico del atleta a través del tiempo.
+- **Control de Vigencia y Facturación**: Interfaz mejorada que muestra los días de vigencia de membresía restantes con precisión matemática, la fecha exacta de expiración y un sumador acumulativo inteligente para proteger renovaciones anticipadas. El panel de facturación incluye un listado con scroll seguro para evitar desbordamientos y botones optimizados de cerrado.
 
 ### 8. Logros e Incentivos (`Awards.tsx`)
 - **Gamificación**: Sistema de medallas de bronce, plata y oro que se desbloquean al batir marcas personales (número de workouts, consistencia semanal o volúmenes de carga total).
@@ -131,7 +132,7 @@ Diseñado con un enfoque móvil nativo, es el compañero diario del atleta para 
 - **Experiencia de Compra Móvil**: Catálogo visual optimizado con carrito de compras para que los atletas compren barras de proteína, creatina, camisetas oficiales y accesorios con check-out móvil integrado.
 
 ### 11. Historial de Compras (`MobilePurchases.tsx`)
-- **Historial de Pedidos**: Estado de entrega, códigos de seguimiento y recibos virtuales de cada orden realizada en la tienda interna.
+- **Historial de Pedidos**: Visualización sofisticada de cada compra detallando los nombres originales de los productos de la tienda, cantidades adquiridas, valor unitario y subtotales por artículo. Incorpora un motor de paginación fluida de alto rendimiento y controles dinámicos para optimizar el consumo de recursos de base de datos.
 
 ### 12. Centro de Ayuda (`HelpCenter.tsx`)
 - **Asistencia Directa**: Preguntas frecuentes sobre el uso de la app, consejos de progresión doble para atletas novatos y canal directo para resolver dudas técnicas sobre la PWA.

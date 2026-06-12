@@ -12,7 +12,7 @@ export interface Payment {
 export interface Subscription {
   id: string;
   status: 'active' | 'expired' | 'cancelled';
-  plan_type: 'monthly' | 'yearly';
+  plan_type: 'monthly' | 'yearly' | 'hourly';
   current_period_start: string;
   current_period_end: string;
   amount_paid: number;

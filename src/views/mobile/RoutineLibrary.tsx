@@ -8,7 +8,7 @@ import { useWorkoutStore } from '../../store/useWorkoutStore';
 import { Link } from 'react-router-dom';
 import { RoutineModal } from '../../components/layout/RoutineModal';
 import { QuickWorkoutModal } from '../../components/layout/QuickWorkoutModal';
-import { getExerciseImage } from '../../lib/exerciseImages';
+import { getExerciseImage, getSafeExerciseImage } from '../../lib/exerciseImages';
 
 import { supabase } from '../../lib/supabase';
 
@@ -176,11 +176,11 @@ export function RoutineLibrary() {
           {(routine as any).routine_exercises?.slice(0, 4).map((ex: any, idx: number) => (
             <div key={ex.id || `re-${idx}`} className="bg-[#0A0A0F]/40 p-3 rounded-2xl flex items-center justify-between border border-white/5">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 bg-zinc-950 rounded-lg overflow-hidden border border-white/5 shrink-0">
+                <div className="w-24 h-24 bg-zinc-950 rounded-lg overflow-hidden border border-white/5 shrink-0">
                    <img 
-                     src={(ex.exercise?.image_url && ex.exercise.image_url.length > 5) ? ex.exercise.image_url : getExerciseImage(ex.exercise?.name, ex.exercise?.category)} 
+                     src={getSafeExerciseImage(ex.exercise?.image_url, ex.exercise?.name, ex.exercise?.category)} 
                      alt={ex.exercise?.name} 
-                     className="w-full h-full object-cover opacity-60" 
+                     className="w-full h-full object-contain opacity-60" 
                      referrerPolicy="no-referrer"
                      onError={(e) => {
                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=200&auto=format&fit=crop';

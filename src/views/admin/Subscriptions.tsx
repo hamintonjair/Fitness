@@ -118,21 +118,43 @@ export function Subscriptions() {
                     </td>
                     <td className="px-8 py-6">
                       <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest bg-zinc-800 px-3 py-1 rounded-lg">
-                        {sub.plan_type}
+                        {sub.plan_type === 'yearly' ? 'Anual' : 
+                         sub.plan_type === 'hourly' ? 'Por Horas' : 'Mensual'}
                       </span>
                     </td>
                     <td className="px-8 py-6">
                        <p className="text-[10px] font-mono text-zinc-500 uppercase">
-                        {new Date(sub.current_period_start).toLocaleDateString()} — {new Date(sub.current_period_end).toLocaleDateString()}
+                        {new Date(sub.current_period_start).toLocaleDateString()} {sub.plan_type === 'hourly' && new Date(sub.current_period_start).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} — 
+                        {new Date(sub.current_period_end).toLocaleDateString()} {sub.plan_type === 'hourly' && new Date(sub.current_period_end).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </td>
                     <td className="px-8 py-6">
                       <div className="flex items-center justify-between gap-4">
                         <div className="flex items-center gap-2">
-                          <div className={`w-2 h-2 rounded-full ${new Date(sub.current_period_end) > new Date() ? 'bg-lime-400' : 'bg-red-400'}`} />
-                          <span className="text-sm font-bold text-white italic">
-                            {Math.max(0, Math.ceil((new Date(sub.current_period_end).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)))} días
-                          </span>
+                          {(() => {
+                            const diffMs = new Date(sub.current_period_end).getTime() - new Date().getTime();
+                            const diffHours = Math.ceil(diffMs / (1000 * 60 * 60));
+                            const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+                            const isAtWarning = sub.status === 'active' && diffHours > 0 && diffHours <= 48;
+                            const isExpired = diffHours <= 0 || sub.status !== 'active';
+
+                            return (
+                              <>
+                                <div className={`w-2.5 h-2.5 rounded-full ${isExpired ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' : isAtWarning ? 'bg-amber-400 animate-pulse shadow-[0_0_8px_rgba(251,191,36,0.6)]' : 'bg-lime-400 shadow-[0_0_8px_rgba(163,230,53,0.6)]'}`} />
+                                <div className="flex flex-col">
+                                  <span className={`text-sm font-bold italic whitespace-nowrap ${isExpired ? 'text-red-400' : isAtWarning ? 'text-amber-400 font-extrabold animate-pulse' : 'text-white'}`}>
+                                    {isExpired ? 'Expirado' : isAtWarning ? `${diffHours} hs` : `${diffDays} días`}
+                                  </span>
+                                  {isAtWarning && (
+                                    <span className="text-[9px] text-amber-500/80 font-black uppercase tracking-wider flex items-center gap-1 animate-pulse">
+                                      <AlertTriangle className="w-2.5 h-2.5 text-amber-400" />
+                                      ¡Por vencer!
+                                    </span>
+                                  )}
+                                </div>
+                              </>
+                            );
+                          })()}
                         </div>
                         <button 
                           onClick={() => {

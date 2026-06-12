@@ -8,7 +8,7 @@ import { billingService, Payment, Subscription } from '../../services/billingSer
 import { User, Settings, TrendingUp, Calendar, Plus, Scale, Target, Activity, CreditCard, ChevronRight, AlertTriangle, LogOut, Check, X, Clock, Flame, HelpCircle, ClipboardList, Sun, Moon } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { LineChart, Line, ResponsiveContainer, YAxis, Tooltip, XAxis } from 'recharts';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 export function Profile() {
   const navigate = useNavigate();
@@ -76,6 +76,14 @@ export function Profile() {
       });
     }
   }, [profile]);
+
+  const location = useLocation();
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('openSettings') === 'true') {
+      setShowSettings(true);
+    }
+  }, [location]);
 
   useEffect(() => {
     const isAnyModalOpen = showAddMetric || showHealthProfile || showBilling || showSettings || showDeleteConfirm || showLogoutConfirm;
@@ -226,6 +234,23 @@ export function Profile() {
     signOut();
   };
 
+  const getRemainingDays = () => {
+    if (!subscription?.current_period_end) return 0;
+    const diffMs = new Date(subscription.current_period_end).getTime() - Date.now();
+    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    return diffDays > 0 ? diffDays : 0;
+  };
+  const remainingDays = getRemainingDays();
+
+  const getFormattedEnd = () => {
+    if (!subscription?.current_period_end) return 'Sin fecha registrada';
+    return new Date(subscription.current_period_end).toLocaleDateString('es-ES', { 
+      day: 'numeric', 
+      month: 'long', 
+      year: 'numeric' 
+    });
+  };
+
   return (
     <div className="p-6 space-y-8 min-h-screen bg-transparent">
       {/* Profile Header */}
@@ -300,7 +325,8 @@ export function Profile() {
           <div className="space-y-1">
             <p className="text-[10px] font-black uppercase tracking-widest text-black/40">Suscripción Actual</p>
             <h3 className="text-xl font-black text-black italic uppercase tracking-tight">
-              {subscription?.plan_type === 'yearly' ? 'FlexFlow Anual' : 'FlexFlow Pro'}
+              {subscription?.plan_type === 'yearly' ? 'FlexFlow Anual' : 
+               subscription?.plan_type === 'hourly' ? 'Membresía por Horas' : 'FlexFlow Pro'}
             </h3>
           </div>
           <div className="px-3 py-1 bg-black text-white text-[9px] font-black uppercase tracking-[0.2em] rounded-full">
@@ -312,7 +338,16 @@ export function Profile() {
             <Calendar className="w-4 h-4 text-black/60" />
             <span className="text-[11px] font-bold text-black/80 uppercase">
               {subscription?.current_period_end 
-                ? `Vence en ${Math.max(0, Math.ceil((new Date(subscription.current_period_end).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))} días`
+                ? (() => {
+                    const diffMs = new Date(subscription.current_period_end).getTime() - Date.now();
+                    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+                    const diffHours = Math.ceil(diffMs / (1000 * 60 * 60));
+                    
+                    if (diffHours <= 48 && diffHours > 0) {
+                      return `Vence en ${diffHours} horas`;
+                    }
+                    return diffDays > 0 ? `Vence en ${diffDays} días` : 'Vencida';
+                  })()
                 : 'Sin suscripción activa'}
             </span>
           </div>
@@ -750,6 +785,15 @@ export function Profile() {
                       className="w-full bg-zinc-950/50 border border-white/5 p-4 rounded-xl text-white text-sm font-bold focus:outline-none focus:border-emerald-500/50 transition-all"
                     />
                   </div>
+                  <div className="space-y-2 font-mono">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">Cédula / Documento (Solo lectura)</label>
+                    <input 
+                      type="text"
+                      value={profile?.cedula || 'No registrada'}
+                      disabled
+                      className="w-full bg-zinc-950/20 border border-white/5 p-4 rounded-xl text-zinc-500 text-sm font-bold cursor-not-allowed"
+                    />
+                  </div>
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">Nueva Contraseña</label>
                     <input 
@@ -835,7 +879,7 @@ export function Profile() {
         )}
 
         {showBilling && (
-          <div key="modal-billing" className="fixed inset-0 z-[100] flex items-center justify-center p-6">
+          <div key="modal-billing" className="fixed inset-0 z-[100] flex items-center justify-center p-4">
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -847,72 +891,135 @@ export function Profile() {
               initial={{ scale: 0.9, opacity: 0, y: 20 }}
               animate={{ scale: 1, opacity: 1, y: 0 }}
               exit={{ scale: 0.9, opacity: 0, y: 20 }}
-              className="relative bg-[#0A0A0F] border border-white/10 w-full max-w-sm p-8 rounded-[3rem] space-y-8 shadow-2xl overflow-hidden"
+              className="relative bg-[#0A0A0F] border border-white/10 w-full max-w-sm rounded-[3rem] shadow-2xl overflow-hidden max-h-[85vh] flex flex-col z-10"
             >
-              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-indigo-500" />
+              {/* Top decoration gradient bar */}
+              <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-indigo-500 z-50" />
               
-              <div className="text-center space-y-4">
-                <div className="w-20 h-20 bg-emerald-500/10 border border-emerald-500/20 rounded-[2rem] flex items-center justify-center mx-auto shadow-2xl">
-                   <CreditCard className="w-10 h-10 text-emerald-500" />
-                </div>
-                <div className="space-y-1">
-                  <h3 className="text-3xl font-black italic uppercase tracking-tighter text-white">Facturación</h3>
-                  <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.2em]">Pagos y Suscripción</p>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="bg-zinc-950/50 border border-white/5 p-5 rounded-2xl space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Plan Actual</span>
-                    <span className="px-2 py-0.5 bg-emerald-500/10 border border-emerald-500/20 rounded-full text-[8px] font-black text-emerald-500 uppercase">
-                      {subscription?.status === 'active' ? 'Activo' : 'Inactivo'}
-                    </span>
-                  </div>
-                  <div className="flex justify-between items-baseline">
-                    <span className="text-xl font-black italic text-white uppercase">
-                      {subscription?.plan_type === 'yearly' ? 'Anual' : 'Mensual'}
-                    </span>
-                    <span className="text-xs font-bold text-zinc-500">
-                      {subscription?.amount_paid ? `$${subscription.amount_paid}` : '$0.00'}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">Historial Reciente</span>
-                  <div className="space-y-2 max-h-48 overflow-y-auto pr-2 custom-scrollbar">
-                    {payments.length > 0 ? (
-                      payments.map((p, idx) => (
-                        <div key={p.id || `payment-${idx}`} className="flex items-center justify-between p-4 bg-zinc-950/30 rounded-xl border border-white/5">
-                          <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center">
-                              <Check className={`w-4 h-4 ${p.status === 'succeeded' ? 'text-emerald-500' : 'text-zinc-500'}`} />
-                            </div>
-                            <div>
-                              <p className="text-[10px] font-bold text-white">Pago {p.status === 'succeeded' ? 'Exitoso' : p.status}</p>
-                              <p className="text-[8px] text-zinc-500 uppercase">
-                                {new Date(p.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
-                              </p>
-                            </div>
-                          </div>
-                          <span className="text-[10px] font-black text-white">${p.amount}</span>
-                        </div>
-                      ))
-                    ) : (
-                      <p className="text-center text-[10px] text-zinc-600 font-bold uppercase py-4">No hay pagos registrados</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-              
+              {/* Absolute Top-Right Close Button */}
               <button 
                 onClick={() => setShowBilling(false)}
-                className="w-full bg-[#151520] border border-white/5 text-zinc-400 p-6 rounded-[2rem] flex items-center justify-center gap-3 hover:text-white transition-all active:scale-95"
+                className="absolute top-4 right-4 w-8 h-8 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-450 hover:text-white transition-all z-50 active:scale-90"
               >
-                <X className="w-5 h-5" />
-                <span className="text-xs font-black uppercase tracking-widest">Cerrar Ventana</span>
+                <X className="w-4 h-4" />
               </button>
+
+              {/* Scrollable Content Body */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6 pt-10 scrollbar-thin">
+                <div className="text-center space-y-3">
+                  <div className="w-16 h-16 bg-emerald-500/10 border border-emerald-500/20 rounded-[1.5rem] flex items-center justify-center mx-auto shadow-2xl">
+                     <CreditCard className="w-8 h-8 text-emerald-500" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <h3 className="text-2xl font-black italic uppercase tracking-tighter text-white">Facturación</h3>
+                    <p className="text-zinc-500 text-[9px] font-black uppercase tracking-[0.2em]">Pagos y Suscripción</p>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="bg-zinc-950/50 border border-white/5 p-5 rounded-2xl space-y-4">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Plan Actual</span>
+                      <span className={`px-2 py-0.5 rounded-full text-[8px] font-black uppercase border ${
+                        subscription?.status === 'active' 
+                          ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' 
+                          : 'bg-red-500/10 border-red-500/20 text-red-500'
+                      }`}>
+                        {subscription?.status === 'active' ? 'Activo' : 'Inactivo'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-baseline">
+                      <span className="text-xl font-black italic text-white uppercase">
+                        {subscription?.plan_type === 'yearly' ? 'Anual' : 
+                         subscription?.plan_type === 'hourly' ? 'Por Horas' : 'Mensual'}
+                      </span>
+                      <span className="text-xs font-bold text-zinc-500">
+                        {subscription?.amount_paid ? `$${subscription.amount_paid.toLocaleString()}` : '$0.00'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* VIGENCIA DETALLADA DE LA SUSCRIPCIÓN */}
+                  <div className="bg-zinc-950/50 border border-white/5 p-5 rounded-2xl space-y-4">
+                    <div className="flex items-center gap-2 border-b border-white/5 pb-2.5">
+                      <Calendar className="w-4 h-4 text-amber-400" />
+                      <span className="text-[10px] font-black uppercase tracking-widest text-zinc-300">Vigencia Relativa</span>
+                    </div>
+                    
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="space-y-1">
+                        <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500">Días Restantes</span>
+                        {subscription?.status === 'active' && remainingDays > 0 ? (
+                          <p className="text-xl font-black italic text-amber-500 font-mono">
+                            {remainingDays} <span className="text-[10px] not-italic text-zinc-400">DÍAS</span>
+                          </p>
+                        ) : (
+                          <p className="text-lg font-black italic text-red-500 uppercase tracking-tight">Vencido</p>
+                        )}
+                      </div>
+                      <div className="space-y-1">
+                        <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500">Estado de Cuenta</span>
+                        <p className={`text-xs font-bold uppercase italic mt-1 ${subscription?.status === 'active' ? 'text-emerald-400' : 'text-zinc-500'}`}>
+                          {subscription?.status === 'active' ? '➔ Al Día (VIP)' : '➔ Sin Activar'}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-2.5 border-t border-white/5 space-y-1">
+                      <span className="text-[9px] font-black uppercase tracking-wider text-zinc-500 block">Vence el día</span>
+                      <p className="text-xs font-mono font-bold text-white uppercase italic tracking-tight flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
+                        {getFormattedEnd()}
+                      </p>
+                    </div>
+
+                    {/* Nota aclaratoria sobre días acumulativos */}
+                    <div className="p-3 bg-[#6366f1]/5 border border-[#6366f1]/15 rounded-xl space-y-1">
+                      <span className="text-[8px] font-black uppercase tracking-widest text-indigo-400 block">Días Acumulados</span>
+                      <p className="text-[9.5px] text-zinc-450 leading-normal">
+                        Si renuevas tu plan antes de que venza, los días que te queden <strong className="text-indigo-400">se sumarán automáticamente</strong> a tu nueva membresía para que disfrutes de tu vigencia completa sin perder días.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">Historial Reciente</span>
+                    <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+                      {payments.length > 0 ? (
+                        payments.map((p, idx) => (
+                          <div key={p.id || `payment-${idx}`} className="flex items-center justify-between p-3.5 bg-zinc-950/30 rounded-xl border border-white/5">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-lg bg-white/5 flex items-center justify-center">
+                                <Check className={`w-4 h-4 ${p.status === 'succeeded' ? 'text-emerald-500' : 'text-zinc-500'}`} />
+                              </div>
+                              <div>
+                                <p className="text-[10px] font-bold text-white">Pago {p.status === 'succeeded' ? 'Exitoso' : p.status}</p>
+                                <p className="text-[8px] text-zinc-500 uppercase">
+                                  {new Date(p.created_at).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                                </p>
+                              </div>
+                            </div>
+                            <span className="text-[10px] font-black text-white">${p.amount}</span>
+                          </div>
+                        ))
+                      ) : (
+                        <p className="text-center text-[10px] text-zinc-600 font-bold uppercase py-4">No hay pagos registrados</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              {/* Sticky Fixed Bottom Footer Option */}
+              <div className="p-4 border-t border-white/5 bg-[#0D0D14] shrink-0">
+                <button 
+                  onClick={() => setShowBilling(false)}
+                  className="w-full bg-[#151520] hover:bg-[#1a1a2b] border border-white/5 text-zinc-400 py-3 px-6 rounded-2xl flex items-center justify-center gap-3 hover:text-white transition-all active:scale-95 text-xs font-black uppercase tracking-widest cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                  <span>Cerrar Ventana</span>
+                </button>
+              </div>
             </motion.div>
           </div>
         )}

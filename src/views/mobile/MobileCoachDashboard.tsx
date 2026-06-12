@@ -5,7 +5,7 @@ import { adminService } from '../../services/adminService';
 import { routineService, Routine } from '../../services/routineService';
 import { settingsService } from '../../services/settingsService';
 import { exerciseService } from '../../services/exerciseService';
-import { getExerciseImage } from '../../lib/exerciseImages';
+import { getExerciseImage, getSafeExerciseImage } from '../../lib/exerciseImages';
 import { 
   Users, Dumbbell, ClipboardList, Plus, Search, ChevronRight, ChevronDown, X, Check, 
   Trash2, UserPlus, Info, BookOpen, Clock, Activity, Target, Flame, 
@@ -1432,12 +1432,12 @@ export default function MobileCoachDashboard() {
                             >
                               <div className="flex items-center gap-3">
                                 {ex.image_url && ex.image_url.length > 5 ? (
-                                  <div className="w-10 h-10 rounded-xl overflow-hidden border border-zinc-800 bg-black flex-shrink-0">
-                                    <img src={ex.image_url} alt="" className="w-full h-full object-cover" />
+                                  <div className="w-20 h-20 rounded-xl overflow-hidden border border-zinc-800 bg-black flex-shrink-0">
+                                    <img src={ex.image_url} alt="" className="w-full h-full object-contain" />
                                   </div>
                                 ) : (
-                                  <div className="w-10 h-10 rounded-xl overflow-hidden border border-zinc-800 bg-black flex-shrink-0">
-                                    <img src={getExerciseImage(ex.name, ex.category || ex.muscle_group)} alt="" className="w-full h-full object-cover" />
+                                  <div className="w-20 h-20 rounded-xl overflow-hidden border border-zinc-800 bg-black flex-shrink-0">
+                                    <img src={getSafeExerciseImage(ex.image_url, ex.name, ex.category || ex.muscle_group)} alt="" className="w-full h-full object-contain" />
                                   </div>
                                 )}
                                 <div>

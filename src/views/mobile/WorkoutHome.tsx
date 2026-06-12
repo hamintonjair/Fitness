@@ -147,20 +147,26 @@ export function WorkoutHome() {
     return () => window.removeEventListener('app-settings-changed', onSettingsChanged);
   }, []);
 
-  const getExpirationDays = () => {
+  const getExpirationStatus = () => {
     if (!profile?.subscription_end) return null;
     const end = new Date(profile.subscription_end);
     const now = new Date();
-    const diff = end.getTime() - now.getTime();
-    return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    const diffMs = end.getTime() - now.getTime();
+    const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const diffHours = Math.ceil(diffMs / (1000 * 60 * 60));
+    
+    return {
+      days: diffDays,
+      hours: diffHours,
+      show: diffHours > 0 && diffHours <= (settings?.alert_before_expiration_days ? settings.alert_before_expiration_days * 24 : 72)
+    };
   };
 
-  const daysLeft = getExpirationDays();
+  const expirationStatus = getExpirationStatus();
   const showExpirationAlert = 
     settings?.enable_in_app_notifications !== false && 
-    daysLeft !== null && 
-    daysLeft <= (settings?.alert_before_expiration_days || 3) && 
-    daysLeft > 0;
+    expirationStatus !== null && 
+    expirationStatus.show;
 
   const isWidgetEnabled = (id: string) => {
     if (!settings?.enabled_home_widgets) return true;
@@ -212,8 +218,8 @@ export function WorkoutHome() {
                   {settings?.expiration_template
                     ? settings.expiration_template
                         .replace('{{nombre}}', profile?.full_name || 'Atleta')
-                        .replace('{{dias}}', daysLeft.toString())
-                    : `Membresía por vencer: ${daysLeft} días`}
+                        .replace('{{dias}}', (expirationStatus?.hours !== undefined && expirationStatus.hours <= 48) ? `${expirationStatus.hours} horas` : `${expirationStatus?.days} días`)
+                    : `Membresía por vencer: ${(expirationStatus?.hours !== undefined && expirationStatus.hours <= 48) ? `${expirationStatus.hours} horas` : `${expirationStatus?.days} días`}`}
                 </p>
               </div>
               <Link to="/mobile/profile" className="bg-white/20 text-white text-[9px] font-black px-3 py-1.5 rounded-lg uppercase tracking-widest backdrop-blur-md">

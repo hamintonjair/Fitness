@@ -12,7 +12,8 @@ import {
   Coffee,
   Cake,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  ClipboardList
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { settingsService } from '../../services/settingsService';
@@ -25,6 +26,8 @@ interface SidebarProps {
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'Tótem de Acceso', href: '/totem', icon: UserCheck, roles: ['admin', 'recepcionista'] },
+  { name: 'Registro de Accesos', href: '/checkin-logs', icon: ClipboardList, roles: ['admin', 'recepcionista'] },
   { name: 'Equipo', href: '/users', icon: UserCheck, roles: ['admin', 'recepcionista'] },
   { name: 'Clientes', href: '/clients', icon: Users, roles: ['admin', 'recepcionista', 'coach'] },
   { name: 'Ejercicios', href: '/exercises', icon: Dumbbell, roles: ['recepcionista', 'coach'] },

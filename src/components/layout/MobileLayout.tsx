@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useNavigate, useLocation } from "react-router-dom";
 import {
   Home,
   Search,
@@ -11,19 +11,26 @@ import {
   Apple,
   Users,
   Receipt,
+  Bell,
+  X,
+  AlertCircle,
 } from "lucide-react";
 import { settingsService } from "../../services/settingsService";
 import { useWorkoutStore } from "../../store/useWorkoutStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { ToastContainer } from "../ui/ToastContainer";
+import { motion, AnimatePresence } from "motion/react";
 
 export function MobileLayout() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { profile } = useAuthStore();
   const [settings, setSettings] = useState<any>(
     settingsService.getLocalSettings(),
   );
   const { isActive } = useWorkoutStore();
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [showPushNotification, setShowPushNotification] = useState(false);
   const [mobileTheme, setMobileTheme] = useState<string>(() => {
     return localStorage.getItem("flexflow-mobile-theme-mode") || "dark";
   });
@@ -50,6 +57,42 @@ export function MobileLayout() {
       window.removeEventListener("mobile-theme-changed", onMobileThemeChanged);
     };
   }, []);
+
+  useEffect(() => {
+    if (profile && (profile.role === 'user' || !profile.role)) {
+      const isFullNamePlaceholder = !profile.full_name || 
+        profile.full_name === 'Atleta' || 
+        profile.full_name === 'Usuario FlexFlow' || 
+        (profile.email && profile.full_name === profile.email.split('@')[0]);
+
+      const hasMissing = isFullNamePlaceholder || !profile.phone || !profile.birth_date || !profile.height_cm || !profile.age || !profile.gender;
+
+      if (hasMissing) {
+        const timer = setTimeout(() => {
+          setShowPushNotification(true);
+        }, 1500);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [profile]);
+
+  const isFullNamePlaceholder = !profile?.full_name || 
+    profile?.full_name === 'Atleta' || 
+    profile?.full_name === 'Usuario FlexFlow' || 
+    (profile?.email && profile?.full_name === profile?.email.split('@')[0]);
+
+  const missingFields: string[] = [];
+  if (profile && (profile.role === 'user' || !profile.role)) {
+    if (isFullNamePlaceholder) missingFields.push("Nombre");
+    if (!profile.phone) missingFields.push("Celular");
+    if (!profile.birth_date) missingFields.push("Cumpleaños");
+    if (!profile.height_cm || !profile.age || !profile.gender) missingFields.push("Datos Físicos");
+  }
+
+  const handlePushClick = () => {
+    setShowPushNotification(false);
+    navigate("/mobile/profile?openSettings=true");
+  };
 
   const isWidgetEnabled = (id: string) => {
     if (!settings?.enabled_home_widgets) return true;
@@ -174,6 +217,68 @@ export function MobileLayout() {
       style={bgInlineStyle}
     >
       <ToastContainer />
+
+      {/* simulated push notification from top */}
+      <AnimatePresence>
+        {showPushNotification && (
+          <motion.div
+            initial={{ y: -100, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -100, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 120, damping: 15 }}
+            className="fixed top-4 left-4 right-4 z-[999]"
+          >
+            <div 
+              onClick={handlePushClick}
+              className="bg-zinc-950/95 border border-zinc-850 rounded-3xl p-4 shadow-[0_20px_40px_rgba(0,0,0,0.6)] backdrop-blur-xl relative flex flex-col gap-2.5 active:scale-98 transition-transform cursor-pointer"
+            >
+              <div className="flex items-center justify-between w-full">
+                <div className="flex items-center gap-2">
+                  <div 
+                    className="w-6 h-6 rounded-lg flex items-center justify-center shrink-0"
+                    style={{ backgroundColor: settings?.primary_color || "#6366f1" }}
+                  >
+                    <Bell className="w-3.5 h-3.5 text-black" />
+                  </div>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">FlexFlow App</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[9px] font-bold text-zinc-500 uppercase">ahora</span>
+                  <button 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowPushNotification(false);
+                    }}
+                    className="w-5 h-5 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-450 hover:text-white transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 pl-1">
+                <div className="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0 mt-0.5">
+                  <AlertCircle className="w-5 h-5 text-amber-500" />
+                </div>
+                <div className="flex-1 space-y-1">
+                  <h4 className="text-xs font-black text-white uppercase italic tracking-wide">¡Dile Hola a tu Perfil Completo!</h4>
+                  <p className="text-[11px] text-zinc-400 leading-normal">
+                    Faltan algunos datos en tu perfil: <span className="text-amber-400 font-bold">{missingFields.join(", ")}</span>. Completa tu información para un seguimiento óptimo y activar todas las funciones.
+                  </p>
+                </div>
+              </div>
+              <div className="pt-1.5 border-t border-zinc-900/50 flex justify-end">
+                <div 
+                  className="px-4 py-1.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-[#000000] hover:opacity-90 transition-opacity"
+                  style={{ backgroundColor: settings?.primary_color || "#6366f1" }}
+                >
+                  Configurar
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* 🏛️ ATHLETE AMBIENT BRAND BACKDROP */}
       {settings?.banner_url && (
         <div

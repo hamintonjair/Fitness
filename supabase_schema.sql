@@ -35,7 +35,7 @@ END $$;
 -- 2. TABLAS DE USUARIO Y PERFIL
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID REFERENCES auth.users ON DELETE CASCADE PRIMARY KEY,
-  email TEXT,
+  email TEXT UNIQUE,
   full_name TEXT,
   avatar_url TEXT,
   role public.user_role DEFAULT 'user',
@@ -65,6 +65,9 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='profiles' AND column_name='phone') THEN
         ALTER TABLE public.profiles ADD COLUMN phone TEXT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='profiles' AND column_name='cedula') THEN
+        ALTER TABLE public.profiles ADD COLUMN cedula TEXT;
     END IF;
     IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='profiles' AND column_name='birthday_greeting') THEN
         ALTER TABLE public.profiles ADD COLUMN birthday_greeting TEXT;
@@ -160,6 +163,16 @@ CREATE TABLE IF NOT EXISTS public.payments (
   currency TEXT DEFAULT 'USD' NOT NULL,
   status TEXT NOT NULL, -- 'succeeded', 'failed'
   transaction_id TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public.check_in_logs (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  user_id UUID REFERENCES public.profiles(id) ON DELETE CASCADE,
+  athlete_name TEXT,
+  cedula_entered TEXT,
+  status TEXT NOT NULL, -- 'success', 'expired', 'not_found'
+  error_message TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
 
@@ -260,6 +273,7 @@ ALTER TABLE public.body_metrics ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.subscriptions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.routine_exercises ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.check_in_logs ENABLE ROW LEVEL SECURITY;
 
 -- Limpieza de políticas previas
 DO $$
@@ -362,6 +376,10 @@ CREATE POLICY "admin_manage_subs" ON public.subscriptions FOR ALL USING (is_admi
 CREATE POLICY "user_view_payments" ON public.payments FOR SELECT USING (auth.uid() = user_id OR is_admin());
 CREATE POLICY "admin_manage_payments" ON public.payments FOR ALL USING (is_admin());
 
+CREATE POLICY "everyone_view_checkins" ON public.check_in_logs FOR SELECT USING (true);
+CREATE POLICY "everyone_insert_checkins" ON public.check_in_logs FOR INSERT WITH CHECK (true);
+CREATE POLICY "admin_all_checkins" ON public.check_in_logs FOR ALL USING (is_admin());
+
 -- 8. AUTOMATIZACIÓN (UPDATED_AT)
 CREATE OR REPLACE FUNCTION handle_updated_at()
 RETURNS TRIGGER AS $$
@@ -435,6 +453,31 @@ CREATE TRIGGER on_auth_user_created
 -- 11. CAFETERÍA / TIENDA / VENTAS
 -- ==========================================
 
+CREATE TABLE IF NOT EXISTS public.cash_register_sessions (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  opened_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  opened_by TEXT NOT NULL,
+  opening_balance DECIMAL(10,2) NOT NULL,
+  closed_at TIMESTAMPTZ,
+  cash_inflows DECIMAL(10,2) DEFAULT 0.00,
+  transfer_inflows DECIMAL(10,2) DEFAULT 0.00,
+  expected_balance DECIMAL(10,2) DEFAULT 0.00,
+  actual_balance DECIMAL(10,2) DEFAULT 0.00,
+  difference DECIMAL(10,2) DEFAULT 0.00,
+  notes TEXT,
+  is_open BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+ALTER TABLE public.cash_register_sessions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Admins can manage cash register sessions" ON public.cash_register_sessions FOR ALL USING (public.is_admin());
+CREATE POLICY "Staff can view cash register sessions" ON public.cash_register_sessions FOR SELECT USING (public.is_staff());
+
+GRANT ALL ON public.cash_register_sessions TO authenticated;
+GRANT ALL ON public.cash_register_sessions TO service_role;
+
 CREATE TABLE IF NOT EXISTS public.products (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
   name TEXT NOT NULL,
@@ -449,6 +492,7 @@ CREATE TABLE IF NOT EXISTS public.products (
 CREATE TABLE IF NOT EXISTS public.sales (
   id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
   user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL, -- Cliente (Null para compras ocasionales)
+  seller_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL, -- Vendedor / Staff
   total_amount DECIMAL(10,2) NOT NULL,
   payment_status TEXT DEFAULT 'pending' NOT NULL, -- 'paid' (pagado directo), 'pending' (cuenta / por cobrar al final de la rutina)
   payment_method TEXT, -- 'cash', 'transfer', 'tab' (cuenta por pagar)
@@ -474,8 +518,9 @@ ALTER TABLE public.sale_items ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Everyone can view products" ON public.products FOR SELECT USING (true);
 CREATE POLICY "Admins can manage products" ON public.products FOR ALL USING (public.is_admin());
 
-CREATE POLICY "Users can view own sales" ON public.sales FOR SELECT USING (auth.uid() = user_id OR public.is_admin());
+CREATE POLICY "Users can view own sales" ON public.sales FOR SELECT USING (auth.uid() = user_id OR auth.uid() = seller_id OR public.is_admin());
 CREATE POLICY "Admins can manage sales" ON public.sales FOR ALL USING (public.is_admin());
+CREATE POLICY "Staff can insert sales" ON public.sales FOR INSERT WITH CHECK (public.is_staff());
 
 CREATE POLICY "Users can view own sale items" ON public.sale_items FOR SELECT USING (
   EXISTS (
@@ -506,5 +551,47 @@ CREATE TABLE IF NOT EXISTS public.system_settings (
 ALTER TABLE public.system_settings ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Everyone can view settings" ON public.system_settings FOR SELECT USING (true);
 CREATE POLICY "Admins can manage settings" ON public.system_settings FOR ALL USING (public.is_admin());
+
+-- RPC para check-in
+CREATE OR REPLACE FUNCTION public.get_profile_by_cedula(target_cedula TEXT)
+RETURNS SETOF public.profiles AS $$
+BEGIN
+  RETURN QUERY
+  SELECT * FROM public.profiles 
+  WHERE (cedula = target_cedula OR phone = target_cedula OR email = target_cedula)
+  AND role = 'user';
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- RPC para suscripciones (evitar RLS)
+CREATE OR REPLACE FUNCTION public.get_subscriptions_by_user(target_user_id UUID)
+RETURNS SETOF public.subscriptions AS $$
+BEGIN
+  -- Permite a staff, o al propio usuario consultar su suscripción
+  IF NOT (public.is_staff() OR auth.uid() = target_user_id) THEN
+    RAISE EXCEPTION 'Sin permisos para consultar suscripciones';
+  END IF;
+  RETURN QUERY
+  SELECT * FROM public.subscriptions 
+  WHERE user_id = target_user_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- Permite consultar el estado de la suscripción por email (público, con cuidado de privacidad)
+CREATE OR REPLACE FUNCTION public.get_subscription_status_by_email(target_email TEXT)
+RETURNS TABLE (
+  status TEXT,
+  current_period_end TIMESTAMP WITH TIME ZONE
+) AS $$
+BEGIN
+  RETURN QUERY
+  SELECT s.status, s.current_period_end
+  FROM public.subscriptions s
+  JOIN public.profiles p ON s.user_id = p.id
+  WHERE p.email = target_email
+  ORDER BY s.created_at DESC
+  LIMIT 1;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 

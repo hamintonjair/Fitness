@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
@@ -7,8 +7,27 @@ import { useToastStore } from './store/useToastStore';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { useAuthStore } from './store/useAuthStore';
 import { settingsService } from './services/settingsService';
+import { subscriptionService } from './services/subscriptionService';
 import { LogIn, Dumbbell, AlertTriangle, ExternalLink, Settings as SettingsIcon, WifiOff, Eye, EyeOff, Smartphone, Download, Apple, ChevronUp, ChevronDown, Share, User, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { lazy, Suspense } from 'react';
+
+function LoadingScreen({ logoUrl }: { logoUrl?: string }) {
+  return (
+    <div className="flex h-screen w-screen items-center justify-center bg-zinc-950">
+      <motion.div
+        animate={{ scale: [1, 1.1, 1], opacity: [0.5, 1, 0.5] }}
+        transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
+      >
+        {logoUrl ? (
+          <img src={logoUrl} alt="Loading..." className="h-16 object-contain" />
+        ) : (
+          <Dumbbell className="h-12 w-12 text-lime-400" />
+        )}
+      </motion.div>
+    </div>
+  );
+}
 
 function OfflineNotice({ enabled }: { enabled?: boolean }) {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
@@ -48,29 +67,37 @@ function OfflineNotice({ enabled }: { enabled?: boolean }) {
 import { AdminLayout } from './components/layout/AdminLayout';
 import { MobileLayout } from './components/layout/MobileLayout';
 import { ProtectedMobileRoute } from './components/auth/ProtectedMobileRoute';
-import { Dashboard } from './views/admin/Dashboard';
-import { Users } from './views/admin/Users';
-import { Clients } from './views/admin/Clients';
-import { Exercises } from './views/admin/Exercises';
-import { Routines } from './views/admin/Routines';
-import { Subscriptions } from './views/admin/Subscriptions';
-import { Payments } from './views/admin/Payments';
-import { Reports } from './views/admin/Reports';
-import { Settings } from './views/admin/Settings';
-import { Store } from './views/admin/Store';
-import { Birthdays } from './views/admin/Birthdays';
-import { WorkoutHome } from './views/mobile/WorkoutHome';
-import { ActiveWorkout } from './views/mobile/ActiveWorkout';
-import { RoutineLibrary } from './views/mobile/RoutineLibrary';
-import { Awards } from './views/mobile/Awards';
-import { Profile } from './views/mobile/Profile';
-import { MobileStore } from './views/mobile/MobileStore';
-import { WorkoutHistory } from './views/mobile/WorkoutHistory';
-import { Nutrition } from './views/mobile/Nutrition';
-import HelpCenter from './views/mobile/HelpCenter';
-import PrivacyPolicy from './views/PrivacyPolicy';
-import MobileCoachDashboard from './views/mobile/MobileCoachDashboard';
-import { MobilePurchases } from './views/mobile/MobilePurchases';
+
+// Admin Views
+const Dashboard = lazy(() => import('./views/admin/Dashboard').then(m => ({ default: m.Dashboard })));
+const Users = lazy(() => import('./views/admin/Users').then(m => ({ default: m.Users })));
+const Clients = lazy(() => import('./views/admin/Clients').then(m => ({ default: m.Clients })));
+const Exercises = lazy(() => import('./views/admin/Exercises').then(m => ({ default: m.Exercises })));
+const Routines = lazy(() => import('./views/admin/Routines').then(m => ({ default: m.Routines })));
+const Subscriptions = lazy(() => import('./views/admin/Subscriptions').then(m => ({ default: m.Subscriptions })));
+const Payments = lazy(() => import('./views/admin/Payments').then(m => ({ default: m.Payments })));
+const Reports = lazy(() => import('./views/admin/Reports').then(m => ({ default: m.Reports })));
+const Settings = lazy(() => import('./views/admin/Settings').then(m => ({ default: m.Settings })));
+const Store = lazy(() => import('./views/admin/Store').then(m => ({ default: m.Store })));
+const Birthdays = lazy(() => import('./views/admin/Birthdays').then(m => ({ default: m.Birthdays })));
+const CheckinLogs = lazy(() => import('./views/admin/CheckinLogs'));
+
+// Mobile Views
+const WorkoutHome = lazy(() => import('./views/mobile/WorkoutHome').then(m => ({ default: m.WorkoutHome })));
+const ActiveWorkout = lazy(() => import('./views/mobile/ActiveWorkout').then(m => ({ default: m.ActiveWorkout })));
+const RoutineLibrary = lazy(() => import('./views/mobile/RoutineLibrary').then(m => ({ default: m.RoutineLibrary })));
+const Awards = lazy(() => import('./views/mobile/Awards').then(m => ({ default: m.Awards })));
+const Profile = lazy(() => import('./views/mobile/Profile').then(m => ({ default: m.Profile })));
+const MobileStore = lazy(() => import('./views/mobile/MobileStore').then(m => ({ default: m.MobileStore })));
+const WorkoutHistory = lazy(() => import('./views/mobile/WorkoutHistory').then(m => ({ default: m.WorkoutHistory })));
+const Nutrition = lazy(() => import('./views/mobile/Nutrition').then(m => ({ default: m.Nutrition })));
+const MobileCoachDashboard = lazy(() => import('./views/mobile/MobileCoachDashboard'));
+const MobilePurchases = lazy(() => import('./views/mobile/MobilePurchases').then(m => ({ default: m.MobilePurchases })));
+
+// Global/Shared Views
+const HelpCenter = lazy(() => import('./views/mobile/HelpCenter'));
+const PrivacyPolicy = lazy(() => import('./views/PrivacyPolicy'));
+const TotemCheckin = lazy(() => import('./views/TotemCheckin'));
 
 export default function App() {
   const { user, profile, loading, setUser, signOut } = useAuthStore();
@@ -263,17 +290,40 @@ export default function App() {
       }
 
       if (isSignUp) {
-        const { error } = await supabase.auth.signUp({
-          email,
+        // 1. Check if email already exists in profiles using RPC (RLS friendly)
+        const normalizedEmail = email.trim().toLowerCase();
+        const { data: exists, error: checkError } = await supabase
+          .rpc('check_email_exists', { email_to_check: normalizedEmail });
+
+        if (checkError) {
+          console.error('Error checking email:', checkError);
+        }
+
+        if (exists) {
+          throw new Error(`El correo electrónico '${normalizedEmail}' ya está registrado en el sistema.`);
+        }
+
+        const { data, error } = await supabase.auth.signUp({
+          email: normalizedEmail,
           password,
           options: {
             data: {
-              full_name: email.split('@')[0],
+              full_name: normalizedEmail.split('@')[0],
               user_type: localStorage.getItem('flexflow-experience-type') || 'gimnasio'
             }
           }
         });
+
         if (error) throw error;
+        
+        // Supabase behavior: If email confirmation is ON and user exists, data.user is returned but identities is [].
+        // If identities is missing or empty, it means the user was already registered.
+        const userExists = data?.user && (!data.user.identities || data.user.identities.length === 0);
+        
+        if (userExists) {
+          throw new Error(`El correo '${normalizedEmail}' ya está siendo usado por otra cuenta. Si es tuya, intenta recuperar la contraseña.`);
+        }
+
         showToast('¡Cuenta creada! Revisa tu email para confirmar.', 'success', 8000);
         setAuthError('Cuenta creada con éxito. Revisa tu email para confirmar.');
       } else {
@@ -311,20 +361,7 @@ export default function App() {
   }
 
   if (loading || !appSettings) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-zinc-950">
-        <motion.div
-          animate={{ scale: [1, 1.1, 1], opacity: [0.5, 1, 0.5] }}
-          transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
-        >
-          {appSettings?.logo_url ? (
-            <img src={appSettings.logo_url} alt="Loading..." className="h-16 object-contain" />
-          ) : (
-            <Dumbbell className="h-12 w-12 text-lime-400" />
-          )}
-        </motion.div>
-      </div>
-    );
+    return <LoadingScreen logoUrl={appSettings?.logo_url} />;
   }
 
   if (isMaintenanceMode) {
@@ -460,7 +497,8 @@ export default function App() {
                 className="w-full min-h-screen flex flex-col"
               >
                 <Routes>
-                  <Route path="mobile/privacy" element={<PrivacyPolicy />} />
+                  <Route path="totem" element={<Suspense fallback={<LoadingScreen />}><TotemCheckin /></Suspense>} />
+                  <Route path="mobile/privacy" element={<Suspense fallback={<LoadingScreen />}><PrivacyPolicy /></Suspense>} />
                   <Route path="*" element={
                     <motion.div
                       key="login"
@@ -547,6 +585,8 @@ export default function App() {
                               {authError}
                             </p>
                           )}
+
+
 
                           <button
                             type="submit"
@@ -699,38 +739,41 @@ export default function App() {
               {/* Rutas Móvil (Dashboard de Usuario) */}
               <Route path="/mobile" element={<MobileLayout />}>
                 <Route element={<ProtectedMobileRoute appSettings={appSettings} />}>
-                  <Route index element={<WorkoutHome />} />
-                  <Route path="library" element={<RoutineLibrary />} />
-                  <Route path="awards" element={<Awards />} />
-                  <Route path="history" element={<WorkoutHistory />} />
-                  <Route path="nutrition" element={<Nutrition />} />
-                  <Route path="profile" element={<Profile />} />
-                  <Route path="store" element={<MobileStore />} />
-                  <Route path="purchases" element={<MobilePurchases />} />
-                  <Route path="help" element={<HelpCenter />} />
-                  <Route path="privacy" element={<PrivacyPolicy />} />
-                  <Route path="coach" element={<MobileCoachDashboard />} />
+                  <Route index element={<Suspense fallback={<LoadingScreen />}><WorkoutHome /></Suspense>} />
+                  <Route path="library" element={<Suspense fallback={<LoadingScreen />}><RoutineLibrary /></Suspense>} />
+                  <Route path="awards" element={<Suspense fallback={<LoadingScreen />}><Awards /></Suspense>} />
+                  <Route path="history" element={<Suspense fallback={<LoadingScreen />}><WorkoutHistory /></Suspense>} />
+                  <Route path="nutrition" element={<Suspense fallback={<LoadingScreen />}><Nutrition /></Suspense>} />
+                  <Route path="profile" element={<Suspense fallback={<LoadingScreen />}><Profile /></Suspense>} />
+                  <Route path="store" element={<Suspense fallback={<LoadingScreen />}><MobileStore /></Suspense>} />
+                  <Route path="purchases" element={<Suspense fallback={<LoadingScreen />}><MobilePurchases /></Suspense>} />
+                  <Route path="help" element={<Suspense fallback={<LoadingScreen />}><HelpCenter /></Suspense>} />
+                  <Route path="privacy" element={<Suspense fallback={<LoadingScreen />}><PrivacyPolicy /></Suspense>} />
+                  <Route path="coach" element={<Suspense fallback={<LoadingScreen />}><MobileCoachDashboard /></Suspense>} />
                 </Route>
               </Route>
 
-              <Route path="/mobile/active" element={<ActiveWorkout />} />
+              <Route path="/mobile/active" element={<Suspense fallback={<LoadingScreen />}><ActiveWorkout /></Suspense>} />
 
               {/* Bloque Admin */}
               {((profile?.role as string) === 'admin' || (profile?.role as string) === 'recepcionista' || (profile?.role as string) === 'coach') && (
                 <Route path="/" element={<AdminLayout />}>
-                  <Route index element={<Dashboard />} />
-                  <Route path="users" element={<Users />} />
-                  <Route path="clients" element={<Clients />} />
-                  <Route path="exercises" element={<Exercises />} />
-                  <Route path="routines" element={<Routines />} />
-                  <Route path="subscriptions" element={<Subscriptions />} />
-                  <Route path="admin-payments" element={<Payments />} />
-                  <Route path="reports" element={<Reports />} />
-                  <Route path="store" element={<Store />} />
-                  <Route path="settings" element={<Settings />} />
-                  <Route path="birthdays" element={<Birthdays />} />
+                  <Route index element={<Suspense fallback={<LoadingScreen />}><Dashboard /></Suspense>} />
+                  <Route path="users" element={<Suspense fallback={<LoadingScreen />}><Users /></Suspense>} />
+                  <Route path="clients" element={<Suspense fallback={<LoadingScreen />}><Clients /></Suspense>} />
+                  <Route path="exercises" element={<Suspense fallback={<LoadingScreen />}><Exercises /></Suspense>} />
+                  <Route path="routines" element={<Suspense fallback={<LoadingScreen />}><Routines /></Suspense>} />
+                  <Route path="subscriptions" element={<Suspense fallback={<LoadingScreen />}><Subscriptions /></Suspense>} />
+                  <Route path="admin-payments" element={<Suspense fallback={<LoadingScreen />}><Payments /></Suspense>} />
+                  <Route path="reports" element={<Suspense fallback={<LoadingScreen />}><Reports /></Suspense>} />
+                  <Route path="store" element={<Suspense fallback={<LoadingScreen />}><Store /></Suspense>} />
+                  <Route path="settings" element={<Suspense fallback={<LoadingScreen />}><Settings /></Suspense>} />
+                  <Route path="birthdays" element={<Suspense fallback={<LoadingScreen />}><Birthdays /></Suspense>} />
+                  <Route path="checkin-logs" element={<Suspense fallback={<LoadingScreen />}><CheckinLogs /></Suspense>} />
                 </Route>
               )}
+              
+              <Route path="totem" element={<Suspense fallback={<LoadingScreen />}><TotemCheckin /></Suspense>} />
               
               <Route path="*" element={<Navigate to={((profile?.role as string) === 'admin' || (profile?.role as string) === 'recepcionista' || (profile?.role as string) === 'coach') ? "/" : "/mobile"} replace />} />
             </Routes>

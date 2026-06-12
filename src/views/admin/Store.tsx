@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { adminService } from '../../services/adminService';
 import { settingsService } from '../../services/settingsService';
 import { useToastStore } from '../../store/useToastStore';
+import { useAuthStore } from '../../store/useAuthStore';
 import {
   ShoppingBag,
   Search,
@@ -42,6 +43,7 @@ interface CartItem {
 
 export function Store() {
   const toast = useToastStore((s) => s.show);
+  const { user, profile } = useAuthStore();
   
   // Tabs: 'pos' | 'tabs' | 'inventory' | 'history' | 'cash_audit'
   const [activeTab, setActiveTab] = useState<'pos' | 'tabs' | 'inventory' | 'history' | 'cash_audit'>('pos');
@@ -90,6 +92,10 @@ export function Store() {
   const [isEditingProduct, setIsEditingProduct] = useState(false);
   const [editingProductData, setEditingProductData] = useState<any>(null);
   
+  // View Details Modal for Cash Register Session
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [selectedSession, setSelectedSession] = useState<any>(null);
+
   // Custom Confirm Dialog State
   const [confirmModal, setConfirmModal] = useState<{
     isOpen: boolean;
@@ -127,26 +133,62 @@ export function Store() {
   const [settings, setSettings] = useState<any>(null);
 
   // --- ARQUEO DE CAJA STATE & HANDLERS ---
-  const [registerHistory, setRegisterHistory] = useState<any[]>(() => {
-    const saved = localStorage.getItem('cash_register_history');
-    return saved ? JSON.parse(saved) : [];
+  const [registerHistory, setRegisterHistory] = useState<any[]>([]);
+
+  const [registerSession, setRegisterSession] = useState<any>({
+    isOpen: false,
+    openedAt: null,
+    closedAt: null,
+    openedBy: 'Recepcionista/Admin',
+    openingBalance: 0,
+    notes: '',
+    actualCash: 0
   });
 
-  const [registerSession, setRegisterSession] = useState<any>(() => {
-    const saved = localStorage.getItem('cash_register_session');
-    if (saved) {
-      return JSON.parse(saved);
-    }
-    return {
-      isOpen: false,
-      openedAt: null,
-      closedAt: null,
-      openedBy: 'Recepcionista/Admin',
-      openingBalance: 0,
-      notes: '',
-      actualCash: 0
+  const [isLoadingArqueo, setIsLoadingArqueo] = useState(false);
+
+  useEffect(() => {
+    const loadArqueoData = async () => {
+      setIsLoadingArqueo(true);
+      try {
+        const history = await adminService.getCashRegisterHistory();
+        // Map DB fields to component state names
+        const mappedHistory = (history || []).map((h: any) => ({
+          ...h,
+          isOpen: h.is_open,
+          openedAt: h.opened_at,
+          closedAt: h.closed_at,
+          openedBy: h.opened_by,
+          openingBalance: h.opening_balance,
+          cashInflows: h.cash_inflows,
+          transferInflows: h.transfer_inflows,
+          expectedBalance: h.expected_balance,
+          actualBalanceEntered: h.actual_balance,
+          actualCash: h.actual_balance
+        }));
+        setRegisterHistory(mappedHistory);
+        
+        const openSession = await adminService.getCurrentOpenSession();
+        if (openSession) {
+          setRegisterSession({
+            ...openSession,
+            dbId: openSession.id, // Save actual DB ID
+            isOpen: true,
+            openedAt: openSession.opened_at,
+            openedBy: openSession.opened_by,
+            openingBalance: openSession.opening_balance,
+            notes: openSession.notes,
+            actualCash: openSession.actual_balance || openSession.opening_balance
+          });
+        }
+      } catch (err) {
+        console.error('Error loading arqueo data:', err);
+      } finally {
+        setIsLoadingArqueo(false);
+      }
     };
-  });
+    loadArqueoData();
+  }, []);
 
   const [openingBalanceInput, setOpeningBalanceInput] = useState<string>('50000');
   const [actualCashInput, setActualCashInput] = useState<string>('');
@@ -180,58 +222,89 @@ export function Store() {
     return { cash, transfer, count: sessionSales.length };
   };
 
-  const handleOpenRegister = (openingBalance: number) => {
-    const newSession = {
-      isOpen: true,
-      openedAt: new Date().toISOString(),
-      closedAt: null,
-      openedBy: 'Administración',
-      openingBalance,
-      notes: '',
-      actualCash: openingBalance
-    };
-    setRegisterSession(newSession);
-    localStorage.setItem('cash_register_session', JSON.stringify(newSession));
-    setActualCashInput('');
-    toast(`Caja abierta con éxito. Saldo inicial: $${openingBalance.toLocaleString()}`, 'success');
+  const handleOpenRegister = async (openingBalance: number) => {
+    setIsLoadingArqueo(true);
+    try {
+      const openingData = {
+        openedAt: new Date().toISOString(),
+        openedBy: profile?.full_name || user?.email || 'Administración',
+        openingBalance,
+        notes: ''
+      };
+      
+      const session = await adminService.openCashRegister(openingData);
+      
+      const newSession = {
+        ...session,
+        dbId: session.id,
+        isOpen: true,
+        openedAt: session.opened_at,
+        openedBy: session.opened_by,
+        openingBalance: session.opening_balance,
+        notes: session.notes,
+        actualCash: session.opening_balance
+      };
+      
+      setRegisterSession(newSession);
+      setActualCashInput('');
+      toast(`Caja abierta con éxito. Saldo inicial: $${openingBalance.toLocaleString()}`, 'success');
+    } catch (err) {
+      toast('Error al abrir la caja en el servidor', 'error');
+    } finally {
+      setIsLoadingArqueo(false);
+    }
   };
 
-  const handleCloseRegister = (actualCash: number, notes: string) => {
-    const inflows = getSessionInflows();
-    const expected = registerSession.openingBalance + inflows.cash;
-    const diff = actualCash - expected;
-    
-    const closedSession = {
-      ...registerSession,
-      isOpen: false,
-      closedAt: new Date().toISOString(),
-      cashInflows: inflows.cash,
-      transferInflows: inflows.transfer,
-      expectedBalance: expected,
-      actualBalanceEntered: actualCash,
-      difference: diff,
-      notes
-    };
-    
-    const updatedHistory = [closedSession, ...registerHistory];
-    setRegisterHistory(updatedHistory);
-    localStorage.setItem('cash_register_history', JSON.stringify(updatedHistory));
-    
-    const resetSession = {
-      isOpen: false,
-      openedAt: null,
-      closedAt: null,
-      openedBy: 'Recepcionista/Admin',
-      openingBalance: 0,
-      notes: '',
-      actualCash: 0
-    };
-    setRegisterSession(resetSession);
-    localStorage.setItem('cash_register_session', JSON.stringify(resetSession));
-    
-    setRegisterNotesInput('');
-    setActualCashInput('');
-    toast('Caja cerrada con éxito. El arqueo ha sido registrado en el historial.', 'success');
+  const handleCloseRegister = async (actualCash: number, notes: string) => {
+    if (!registerSession.dbId) {
+      toast('Error: No se encontró el ID de la sesión actual en el servidor.', 'error');
+      return;
+    }
+
+    setIsLoadingArqueo(true);
+    try {
+      const inflows = getSessionInflows();
+      const expected = registerSession.openingBalance + inflows.cash;
+      const diff = actualCash - expected;
+      
+      const closingData = {
+        closedAt: new Date().toISOString(),
+        cashInflows: inflows.cash,
+        transferInflows: inflows.transfer,
+        expectedBalance: expected,
+        actualBalanceEntered: actualCash,
+        difference: diff,
+        notes
+      };
+      
+      await adminService.closeCashRegister(registerSession.dbId, closingData);
+      
+      const closedSession = {
+        ...registerSession,
+        ...closingData,
+        isOpen: false
+      };
+      
+      setRegisterHistory([closedSession, ...registerHistory]);
+      
+      const resetSession = {
+        isOpen: false,
+        openedAt: null,
+        closedAt: null,
+        openedBy: 'Recepcionista/Admin',
+        openingBalance: 0,
+        notes: '',
+        actualCash: 0
+      };
+      setRegisterSession(resetSession);
+      setActualCashInput('');
+      setRegisterNotesInput('');
+      toast('Caja cerrada con éxito y guardada en el historial del servidor.', 'success');
+    } catch (err) {
+      toast('Error al cerrar la caja en el servidor', 'error');
+    } finally {
+      setIsLoadingArqueo(false);
+    }
   };
   // ----------------------------------------
   
@@ -277,6 +350,12 @@ export function Store() {
   const handlePrintTicket = (sale: any) => {
     if (!sale) return;
     toast('Iniciando impresión del recibo...', 'success');
+
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      toast('El navegador bloqueó la ventana emergente. Por favor permite las ventanas emergentes para imprimir.', 'error');
+      return;
+    }
 
     const logoHtml = settings?.logo_url 
       ? `<img src="${settings.logo_url}" alt="Logo" style="max-width: 80px; max-height: 80px; display: block; margin: 0 auto 5px auto; border-radius: 12px;" />` 
@@ -333,13 +412,13 @@ export function Store() {
             }
             body {
               margin: 0 auto;
-              padding: 4mm 4mm;
-              width: 72mm; /* Perfect printable width for 80mm paper roll width to avoid any physical border clipping or cutoffs */
+              padding: 4mm;
+              width: 76mm;
               background: #ffffff;
               color: #000000;
               font-family: 'Courier New', Courier, monospace;
-              font-size: 11px;
-              line-height: 1.4;
+              font-size: 12pt;
+              line-height: 1.3;
             }
             table {
               width: 100%;
@@ -351,13 +430,15 @@ export function Store() {
           </style>
         </head>
         <body>
-          <div style="text-align: center; margin-bottom: 10px; border-bottom: 1px dashed #000; padding-bottom: 10px;">
-            ${logoHtml}
-            <h2 style="font-size: 14px; font-weight: bold; margin: 0 0 5px 0; letter-spacing: 0.5px;">${gymName}</h2>
-            <p style="font-size: 8px; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">TIENDA Y CAFETERÍA DEPORTIVA</p>
-            ${taxIdHtml}
-            ${phoneHtml}
-            ${addressHtml}
+          <div style="text-align: center; margin-bottom: 12px; border-bottom: 2px solid #000; padding-bottom: 12px;">
+            <div style="margin-bottom: 8px;">${logoHtml}</div>
+            <h2 style="font-size: 18pt; font-weight: 900; margin: 0 0 4px 0; letter-spacing: 1px; text-transform: uppercase;">${gymName}</h2>
+            <p style="font-size: 10pt; margin: 0; font-weight: bold; opacity: 0.8;">TIENDA Y CAFETERÍA DEPORTIVA</p>
+            <div style="font-size: 9pt; margin-top: 4px; opacity: 0.7;">
+              ${taxIdHtml}
+              ${phoneHtml}
+              ${addressHtml}
+            </div>
           </div>
           
           <div style="font-size: 10px; margin-bottom: 10px; border-bottom: 1px dashed #000; padding-bottom: 8px;">
@@ -380,7 +461,7 @@ export function Store() {
             </tbody>
           </table>
 
-          <div style="display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; margin-top: 6px;">
+          <div style="display: flex; justify-content: space-between; font-weight: 900; font-size: 14pt; margin-top: 8px; border-top: 2px solid #000; padding-top: 6px;">
             <span>NETO TOTAL:</span>
             <span>$${total} COP</span>
           </div>
@@ -390,40 +471,23 @@ export function Store() {
             <span>${estado}</span>
           </div>
 
-          <div style="text-align: center; margin-top: 20px; border-top: 1px dashed #000; padding-top: 10px; font-size: 8px;">
-            <p style="font-weight: bold; margin: 2px 0;">¡GRACIAS POR TU COMPRA!</p>
-            <p style="margin: 2px 0 0 0; font-style: italic;">FlexFlow - Potenciando tu Rendimiento de Campeones</p>
+          <div style="text-align: center; margin-top: 25px; border-top: 1px dashed #000; padding-top: 12px; font-size: 10pt;">
+            <p style="font-weight: 900; margin: 2px 0; text-transform: uppercase;">¡Gracias por tu compra!</p>
+            <p style="margin: 4px 0 0 0; font-style: italic; font-size: 8pt; opacity: 0.7;">FlexFlow - Potenciando tu Rendimiento de Campeones</p>
           </div>
         </body>
       </html>
     `;
 
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document || iframe.contentDocument;
-    if (doc) {
-      doc.write(htmlContent);
-      doc.close();
-      
-      setTimeout(() => {
-        try {
-          iframe.contentWindow?.focus();
-          iframe.contentWindow?.print();
-        } catch(e) {
-          console.error('Print failed:', e);
-        }
-        setTimeout(() => {
-          document.body.removeChild(iframe);
-        }, 1500);
-      }, 500);
-    }
+    printWindow.document.write(htmlContent);
+    printWindow.document.close();
+    printWindow.focus();
+    
+    setTimeout(() => {
+      printWindow.print();
+      // Optional: Close the window after a delay if desired
+      // printWindow.close();
+    }, 500);
   };
 
   // Cart operations
@@ -502,6 +566,7 @@ export function Store() {
 
       const salePayload = {
         user_id: selectedClient ? selectedClient.id : null,
+        seller_id: user?.id,
         total_amount: cartTotal,
         payment_status: finalStatus,
         payment_method: finalMethod,
@@ -2032,23 +2097,18 @@ export function Store() {
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setConfirmModal({
-                                    isOpen: true,
-                                    title: 'Eliminar Registro',
-                                    message: '¿Esté seguro de eliminar este arqueo del historial de forma permanente?',
-                                    onConfirm: () => {
-                                      const updated = registerHistory.filter((_, i) => i !== idx);
-                                      setRegisterHistory(updated);
-                                      localStorage.setItem('cash_register_history', JSON.stringify(updated));
-                                      toast('Cierre eliminado del historial local.', 'success');
-                                      setConfirmModal(prev => ({ ...prev, isOpen: false }));
-                                    }
+                                  const openingTime = new Date(item.openedAt).getTime();
+                                  const closingTime = item.closedAt ? new Date(item.closedAt).getTime() : new Date().getTime();
+                                  const sessionSales = sales.filter(s => {
+                                    const saleTime = new Date(s.created_at).getTime();
+                                    return saleTime >= openingTime && saleTime <= closingTime;
                                   });
+                                  setSelectedSession({ ...item, sales: sessionSales });
+                                  setIsDetailsModalOpen(true);
                                 }}
-                                className="p-1.5 text-zinc-650 hover:text-red-400 rounded transition-all"
-                                title="Eliminar registro"
+                                className="px-3 py-1.5 bg-zinc-800 text-zinc-300 hover:bg-lime-400 hover:text-black rounded-lg text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer select-none"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
+                                Ver Detalles
                               </button>
                             </td>
                           </tr>
@@ -2779,6 +2839,383 @@ export function Store() {
               </div>
             </motion.div>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isDetailsModalOpen && selectedSession && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+            <motion.div 
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-zinc-900 border border-zinc-800 rounded-[2.5rem] w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col"
+            >
+              {(() => {
+                const sList = selectedSession.sales || [];
+                let totalCash = 0;
+                let totalTransfer = 0;
+                let totalTab = 0;
+                let totalGeneral = 0;
+
+                sList.forEach((sale: any) => {
+                  const method = sale.payment_method;
+                  const amount = Number(sale.total_amount) || 0;
+                  totalGeneral += amount;
+                  
+                  if (method === 'cash') totalCash += amount;
+                  else if (method === 'transfer') totalTransfer += amount;
+                  else totalTab += amount;
+                });
+
+                return (
+                  <>
+                    <div className="p-6 border-b border-zinc-800 flex items-center justify-between">
+                      <div>
+                        <h2 className="text-lg font-black text-white uppercase tracking-tighter">Detalles del Cierre</h2>
+                        <div className="flex flex-col gap-1 mt-1">
+                          <span className="text-xs text-zinc-500 font-bold uppercase tracking-wider">📅 {formatDateTime(selectedSession.openedAt)}</span>
+                          {selectedSession.openedBy && (
+                            <span className="text-[10px] text-zinc-500 flex items-center gap-1 font-medium bg-zinc-800/50 w-fit px-2 py-0.5 rounded-md">
+                              👤 Registrado por: <span className="text-white font-bold">{selectedSession.openedBy}</span>
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <button onClick={() => setIsDetailsModalOpen(false)} className="text-zinc-500 hover:text-white cursor-pointer transition-colors p-1.5 hover:bg-zinc-800 rounded-lg">
+                        <X className="w-6 h-6" />
+                      </button>
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                      {/* Summary Blocks */}
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                        <div className="bg-zinc-950 p-4 rounded-[1.5rem] border border-zinc-800">
+                          <p className="text-[10px] font-black uppercase text-zinc-500 mb-1">Efectivo 💵</p>
+                          <p className="text-xl font-extrabold text-lime-400">${totalCash.toLocaleString()}</p>
+                        </div>
+                        <div className="bg-zinc-950 p-4 rounded-[1.5rem] border border-zinc-800">
+                          <p className="text-[10px] font-black uppercase text-zinc-500 mb-1">Transferencias 📱</p>
+                          <p className="text-xl font-extrabold text-blue-400">${totalTransfer.toLocaleString()}</p>
+                        </div>
+                        <div className="bg-zinc-950 p-4 rounded-[1.5rem] border border-zinc-800">
+                          <p className="text-[10px] font-black uppercase text-zinc-500 mb-1">Cuentas (Tab) 🔖</p>
+                          <p className="text-xl font-extrabold text-orange-400">${totalTab.toLocaleString()}</p>
+                        </div>
+                        <div className="bg-zinc-950 p-4 rounded-[1.5rem] border border-zinc-800">
+                          <p className="text-[10px] font-black uppercase text-zinc-500 mb-1">Total Ventas 💎</p>
+                          <p className="text-xl font-extrabold text-white">${totalGeneral.toLocaleString()}</p>
+                        </div>
+                      </div>
+
+                      {/* Sales Table Breakdown */}
+                      <div className="bg-zinc-950 rounded-[1.5rem] border border-zinc-800 overflow-hidden">
+                        <table className="w-full text-left">
+                          <thead>
+                            <tr className="border-b border-zinc-800 bg-zinc-900/50">
+                              <th className="px-5 py-3.5 text-[10px] uppercase font-black tracking-wider text-zinc-500">Producto</th>
+                              <th className="px-5 py-3.5 text-[10px] uppercase font-black tracking-wider text-zinc-500">Medio de Pago</th>
+                              <th className="px-5 py-3.5 text-[10px] uppercase font-black tracking-wider text-zinc-500 text-right">Cant.</th>
+                              <th className="px-5 py-3.5 text-[10px] uppercase font-black tracking-wider text-zinc-500 text-right">Total</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-zinc-850">
+                            {sList.length === 0 ? (
+                              <tr>
+                                <td colSpan={4} className="px-5 py-10 text-center text-xs text-zinc-500 italic">
+                                  No se registraron ventas en esta sesión de caja.
+                                </td>
+                              </tr>
+                            ) : (
+                              sList.map((sale: any) => (
+                                <React.Fragment key={sale.id}>
+                                  {sale.items?.map((item: any, itemIdx: number) => {
+                                    const rawMethod = sale.payment_method;
+                                    let methodBadge = (
+                                      <span className="inline-flex px-2 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-md bg-zinc-800/80 text-zinc-400 border border-zinc-700">
+                                        Tab o Cuenta
+                                      </span>
+                                    );
+
+                                    if (rawMethod === 'cash') {
+                                      methodBadge = (
+                                        <span className="inline-flex px-2 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-md bg-lime-400/10 text-lime-400 border border-lime-400/20">
+                                          Efectivo
+                                        </span>
+                                      );
+                                    } else if (rawMethod === 'transfer') {
+                                      methodBadge = (
+                                        <span className="inline-flex px-2 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-md bg-blue-400/10 text-blue-400 border border-blue-400/20">
+                                          Transferencia
+                                        </span>
+                                      );
+                                    }
+
+                                    return (
+                                      <tr key={`${sale.id}-${item.product_id}-${itemIdx}`} className="text-xs text-zinc-300 hover:bg-zinc-900/50 transition-all">
+                                        <td className="px-5 py-3.5 font-bold text-white">{item.product_name}</td>
+                                        <td className="px-5 py-3.5">{methodBadge}</td>
+                                        <td className="px-5 py-3.5 text-right font-semibold text-zinc-400">{item.quantity}</td>
+                                        <td className="px-5 py-3.5 text-right font-black text-white">${item.subtotal.toLocaleString()}</td>
+                                      </tr>
+                                    );
+                                  })}
+                                </React.Fragment>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    <div className="p-6 border-t border-zinc-800 flex justify-end gap-3 bg-zinc-950/20">
+                      <button 
+                        onClick={() => setIsDetailsModalOpen(false)}
+                        className="px-5 py-2.5 rounded-xl bg-zinc-800 text-white font-bold text-xs uppercase hover:bg-zinc-750 transition-all select-none cursor-pointer"
+                      >
+                        Cerrar
+                      </button>
+                      <button 
+                        onClick={() => {
+                          const printWindow = window.open('', '_blank');
+                          if (printWindow) {
+                            const salesContent = sList.map((sale: any) => {
+                              const rawMethod = sale.payment_method;
+                              const methodLabel = rawMethod === 'cash' ? 'Efectivo' : rawMethod === 'transfer' ? 'Transferencia' : 'Tab/Cuenta';
+
+                              return sale.items?.map((item: any) => `
+                                <tr>
+                                  <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">${item.product_name}</td>
+                                  <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 13px; font-weight: bold; text-transform: uppercase;">${methodLabel}</td>
+                                  <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 13px; text-align: right;">${item.quantity}</td>
+                                  <td style="padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 13px; text-align: right; font-weight: bold;">$${item.subtotal.toLocaleString()}</td>
+                                </tr>
+                              `).join('');
+                            }).join('');
+
+                            const printDate = new Date().toLocaleString();
+                            const logoHtml = settings?.logo_url 
+                              ? `<img src="${settings.logo_url}" alt="Logo" style="max-width: 100px; max-height: 100px; display: block; filter: grayscale(100%);" />` 
+                              : '';
+                            const gymName = settings?.gym_name || 'FLEXFLOW CLUB';
+                            const taxId = settings?.tax_id ? `NIT: ${settings.tax_id}` : '';
+                            const phone = settings?.contact_phone ? `Tel: ${settings.contact_phone}` : '';
+                            const address = settings?.address ? settings.address : '';
+
+                            printWindow.document.write(`
+                              <html>
+                                <head>
+                                  <title>Arqueo de Caja - Reporte de Ventas</title>
+                                  <style>
+                                    @page {
+                                      size: letter;
+                                      margin: 15mm;
+                                    }
+                                    body {
+                                      font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+                                      color: #1e293b;
+                                      line-height: 1.5;
+                                      margin: 0;
+                                      padding: 0;
+                                      display: flex;
+                                      flex-direction: column;
+                                      align-items: center;
+                                    }
+                                    .report-container {
+                                      width: 100%;
+                                      max-width: 190mm;
+                                    }
+                                    .company-header {
+                                      display: flex;
+                                      justify-content: space-between;
+                                      align-items: center;
+                                      margin-bottom: 20px;
+                                      padding-bottom: 15px;
+                                      border-bottom: 1px solid #e2e8f0;
+                                      width: 100%;
+                                    }
+                                    .company-info h2 {
+                                      margin: 0;
+                                      font-size: 20px;
+                                      font-weight: 900;
+                                      text-transform: uppercase;
+                                      color: #0f172a;
+                                    }
+                                    .company-info p {
+                                      margin: 2px 0;
+                                      font-size: 11px;
+                                      color: #64748b;
+                                      font-weight: 500;
+                                    }
+                                    .header {
+                                      border-bottom: 3px solid #0f172a;
+                                      padding-bottom: 10px;
+                                      margin-bottom: 25px;
+                                      display: flex;
+                                      justify-content: space-between;
+                                      align-items: flex-end;
+                                    }
+                                    .header h1 {
+                                      font-size: 24px;
+                                      font-weight: 800;
+                                      margin: 0;
+                                      text-transform: uppercase;
+                                      letter-spacing: -0.5px;
+                                    }
+                                    .header-meta {
+                                      font-size: 11px;
+                                      color: #64748b;
+                                      font-weight: 500;
+                                      text-align: right;
+                                    }
+                                    .summary-grid {
+                                      display: grid;
+                                      grid-template-columns: repeat(4, 1fr);
+                                      gap: 15px;
+                                      margin-bottom: 25px;
+                                    }
+                                    .card {
+                                      background: #f8fafc;
+                                      border: 1px solid #e2e8f0;
+                                      padding: 15px;
+                                      border-radius: 8px;
+                                    }
+                                    .card p {
+                                      margin: 0 0 5px 0;
+                                      font-size: 10px;
+                                      font-weight: 800;
+                                      text-transform: uppercase;
+                                      color: #64748b;
+                                      letter-spacing: 0.5px;
+                                    }
+                                    .card h2 {
+                                      margin: 0;
+                                      font-size: 18px;
+                                      font-weight: 800;
+                                      color: #0f172a;
+                                    }
+                                    table {
+                                      width: 100%;
+                                      border-collapse: collapse;
+                                      margin-bottom: 30px;
+                                    }
+                                    th {
+                                      background-color: #f1f5f9;
+                                      color: #475569;
+                                      font-size: 10px;
+                                      font-weight: 800;
+                                      text-transform: uppercase;
+                                      letter-spacing: 0.5px;
+                                      padding: 10px;
+                                      border: 1px solid #e2e8f0;
+                                      text-align: left;
+                                    }
+                                    th.text-right {
+                                      text-align: right;
+                                    }
+                                    td {
+                                      border: 1px solid #e2e8f0;
+                                    }
+                                    .footer {
+                                      margin-top: 50px;
+                                      border-top: 1px solid #e2e8f0;
+                                      padding-top: 15px;
+                                      font-size: 11px;
+                                      color: #94a3b8;
+                                      display: flex;
+                                      justify-content: space-between;
+                                    }
+                                    @media print {
+                                      body { margin: 0; }
+                                      .no-print { display: none; }
+                                    }
+                                  </style>
+                                </head>
+                                <body>
+                                  <div class="report-container">
+                                    <div class="company-header">
+                                      <div class="company-info">
+                                        <h2>${gymName}</h2>
+                                        <p>${taxId}</p>
+                                        <p>${address}</p>
+                                        <p>${phone}</p>
+                                      </div>
+                                      <div class="logo">
+                                        ${logoHtml}
+                                      </div>
+                                    </div>
+
+                                    <div class="header">
+                                      <h1>Arqueo de Caja</h1>
+                                      <div class="header-meta">
+                                        <span><strong>Apertura:</strong> ${formatDateTime(selectedSession.openedAt)}</span>
+                                        <br/>
+                                        <span><strong>Cierre:</strong> ${selectedSession.closedAt ? formatDateTime(selectedSession.closedAt) : 'N/A'}</span>
+                                        <br/>
+                                        <span><strong>Impreso:</strong> ${printDate}</span>
+                                      </div>
+                                    </div>
+
+                                  <div class="summary-grid">
+                                    <div class="card">
+                                      <p>Ventas Efectivo</p>
+                                      <h2>$${totalCash.toLocaleString()}</h2>
+                                    </div>
+                                    <div class="card">
+                                      <p>Ventas Transferencia</p>
+                                      <h2>$${totalTransfer.toLocaleString()}</h2>
+                                    </div>
+                                    <div class="card">
+                                      <p>Ventas Tab (Cuentas)</p>
+                                      <h2>$${totalTab.toLocaleString()}</h2>
+                                    </div>
+                                    <div class="card" style="border-color: #cbd5e1; background: #f1f5f9;">
+                                      <p style="color: #0f172a;">Total General</p>
+                                      <h2 style="color: #0f172a;">$${totalGeneral.toLocaleString()}</h2>
+                                    </div>
+                                  </div>
+
+                                  <h3 style="font-size: 16px; margin: 0 0 10px 0; text-transform: uppercase; letter-spacing: 0.5px;">Detalle de Transacciones Vendidas</h3>
+                                  <table>
+                                    <thead>
+                                      <tr>
+                                        <th>Producto</th>
+                                        <th>Medio de Pago</th>
+                                        <th class="text-right" style="width: 80px;">Cant.</th>
+                                        <th class="text-right" style="width: 120px;">Total</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      ${salesContent || '<tr><td colspan="4" style="padding: 15px; text-align: center; color: #64748b; font-style: italic;">No se registraron ventas en esta sesión.</td></tr>'}
+                                    </tbody>
+                                  </table>
+
+                                  <div class="footer">
+                                    <span>Control Operativo - ${gymName}</span>
+                                    <span>Firma Responsable: ___________________________</span>
+                                  </div>
+                                  </div>
+                                </body>
+                                </html>
+                              `);
+                            printWindow.document.close();
+                            printWindow.focus();
+                            // Short timeout handles loading styles or layouts properly before triggering interface dialog
+                            setTimeout(() => {
+                              printWindow.print();
+                            }, 500);
+                          }
+                        }}
+                        className="px-5 py-2.5 rounded-xl bg-lime-400 text-black font-bold text-xs uppercase flex items-center gap-2 hover:bg-lime-500 transition-all select-none cursor-pointer"
+                      >
+                        <Printer className="w-4 h-4" /> Imprimir Carta
+                      </button>
+                    </div>
+                  </>
+                );
+              })()}
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </div>

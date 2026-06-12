@@ -49,6 +49,7 @@ export function Dashboard() {
   
   const [historicalData, setHistoricalData] = useState<any[]>([]);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
+  const [recentCheckins, setRecentCheckins] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [chartMode, setChartMode] = useState<'both' | 'comparison'>('both');
   const [selectedActivityFilter, setSelectedActivityFilter] = useState<'all' | 'workouts' | 'sales'>('all');
@@ -62,10 +63,11 @@ export function Dashboard() {
     async function loadDashboardData() {
       setLoading(true);
       try {
-        const [statsData, histData, activityData] = await Promise.all([
+        const [statsData, histData, activityData, checkinData] = await Promise.all([
           adminService.getAdminStats(),
           adminService.getHistoricalStats(),
-          adminService.getRecentActivity()
+          adminService.getRecentActivity(),
+          adminService.getRecentCheckins()
         ]);
         
         // Merge with stats state safely
@@ -76,6 +78,7 @@ export function Dashboard() {
         
         setHistoricalData(histData);
         setRecentActivity(activityData);
+        setRecentCheckins(checkinData);
       } catch (error) {
         console.error('Error al cargar datos del tablero administrativo:', error);
       } finally {
@@ -493,6 +496,26 @@ export function Dashboard() {
             Los resultados se refrescan en tiempo real con Supabase
           </div>
         </div>
+
+        {/* Validaciones recientes (10 min) */}
+        {recentCheckins.length > 0 && (
+          <div className="lg:col-span-3 bg-zinc-900 border border-zinc-800 p-8 rounded-[3rem] space-y-4">
+            <h2 className="text-xl font-black text-white italic uppercase tracking-tight flex items-center gap-2">
+              <Clock className="w-5 h-5 text-lime-400" />
+              Check-ins en los últimos 10 min
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+              {recentCheckins.map(c => (
+                <div key={c.id} className="bg-zinc-950 p-4 rounded-xl border border-zinc-800 flex items-center justify-between text-[11px]">
+                  <span className="font-bold text-white truncate mr-2">{c.profiles?.full_name || 'Desconocido'}</span>
+                  <span className={`px-2 py-0.5 rounded font-black uppercase text-[9px] ${c.status === 'success' ? 'bg-lime-400/10 text-lime-400' : 'bg-red-400/10 text-red-400'}`}>
+                    {c.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Panel de Retención y Recomendaciones Inteligentes */}

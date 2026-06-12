@@ -7,7 +7,7 @@ import { settingsService } from '../../services/settingsService';
 import { routineService } from '../../services/routineService';
 import { exerciseService, Exercise } from '../../services/exerciseService';
 import { useEffect, useState, useRef } from 'react';
-import { getExerciseImage } from '../../lib/exerciseImages';
+import { getExerciseImage, getSafeExerciseImage } from '../../lib/exerciseImages';
 import { supabase } from '../../lib/supabase';
 
 interface WorkoutSet {
@@ -30,6 +30,7 @@ export function ActiveWorkout() {
   const routineId = location.state?.routineId;
   const isContinuing = location.state?.continueSession;
   
+  const { profile, user } = useAuthStore();
   const { 
     isActive, 
     startTime, 
@@ -43,6 +44,21 @@ export function ActiveWorkout() {
   const [exercises, setExercises] = useState<RoutineExerciseWithSets[]>([]);
   const [loading, setLoading] = useState(true);
   const [settings, setSettings] = useState<any>(settingsService.getLocalSettings());
+  
+  // Guard for subscription expiration
+  const isParticular = localStorage.getItem("flexflow-experience-type") === "particular" || user?.user_metadata?.user_type === "particular";
+  const isStaff = profile?.role === 'admin' || profile?.role === 'recepcionista' || profile?.role === 'coach';
+  
+  const subscriptionEnd = profile?.subscription_end;
+  const isSubscriptionExpired = subscriptionEnd 
+    ? new Date(subscriptionEnd).getTime() <= Date.now()
+    : true; // Bloquea si no tiene fecha de vencimiento configurada o si ya pasó
+
+  useEffect(() => {
+    if (!loading && !isParticular && !isStaff && isSubscriptionExpired) {
+      navigate('/mobile');
+    }
+  }, [loading, isParticular, isStaff, isSubscriptionExpired, navigate]);
   
   const playSound = () => {
     if (!settings?.sound_effects_enabled) return;
@@ -713,17 +729,39 @@ export function ActiveWorkout() {
             return (
               <section key={ex.id || `active-ex-${exIdx}`} className="space-y-8">
                 <div className="bg-[#151520]/50 border border-white/5 rounded-[2.5rem] p-8 space-y-8 relative overflow-hidden">
-                  <div className="flex justify-center mb-4">
-                    <div className="w-40 h-40 bg-zinc-950 rounded-full overflow-hidden border border-white/10 flex items-center justify-center p-4">
-                      <img 
-                        src={ex.exercise.image_url || getExerciseImage(ex.exercise.name, ex.exercise.category)} 
-                        alt={ex.exercise.name} 
-                        className="w-full h-full object-contain"
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=200&auto=format&fit=crop';
-                        }}
-                      />
+                  <div className="flex justify-center mb-4 w-full">
+                    <div className="w-full h-96 bg-zinc-950 rounded-3xl overflow-hidden border border-white/10 flex items-center justify-center relative shadow-2xl">
+                      {ex.exercise.video_url ? (
+                        getEmbedUrl(ex.exercise.video_url) ? (
+                          <iframe 
+                            src={`${getEmbedUrl(ex.exercise.video_url)}?autoplay=1&mute=1&loop=1&playlist=${getEmbedUrl(ex.exercise.video_url)?.split('/').pop()?.split('?')[0]}&controls=0`}
+                            className="w-full h-full object-contain scale-110"
+                            allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                            style={{ border: 'none' }}
+                          />
+                        ) : (
+                          <video 
+                            src={ex.exercise.video_url} 
+                            className="w-full h-full object-contain"
+                            autoPlay 
+                            loop 
+                            muted 
+                            playsInline 
+                          />
+                        )
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center">
+                          <img 
+                            src={getSafeExerciseImage(ex.exercise.image_url, ex.exercise.name, ex.exercise.category)} 
+                            alt={ex.exercise.name} 
+                            className="w-full h-full object-contain"
+                            referrerPolicy="no-referrer"
+                            onError={(e) => {
+                              (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=200&auto=format&fit=crop';
+                            }}
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
 
@@ -1102,12 +1140,36 @@ export function ActiveWorkout() {
               </button>
 
               <div className="overflow-y-auto no-scrollbar">
-                <div className="h-48 bg-zinc-900 relative overflow-hidden">
-                  <img 
-                    src={selectedExerciseInfo.image_url || getExerciseImage(selectedExerciseInfo.name, selectedExerciseInfo.category)} 
-                    alt={selectedExerciseInfo.name} 
-                    className="w-full h-full object-cover opacity-60"
-                  />
+                <div className="h-80 bg-zinc-900 relative overflow-hidden">
+                  {selectedExerciseInfo.video_url ? (
+                    getEmbedUrl(selectedExerciseInfo.video_url) ? (
+                      <iframe 
+                        src={`${getEmbedUrl(selectedExerciseInfo.video_url)}?autoplay=1&mute=1&loop=1&playlist=${getEmbedUrl(selectedExerciseInfo.video_url)?.split('/').pop()?.split('?')[0]}&controls=0`}
+                        className="w-full h-full object-contain scale-110 opacity-65"
+                        allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                        style={{ border: 'none' }}
+                      />
+                    ) : (
+                      <video 
+                        src={selectedExerciseInfo.video_url} 
+                        className="w-full h-full object-contain opacity-65"
+                        autoPlay 
+                        loop 
+                        muted 
+                        playsInline 
+                      />
+                    )
+                  ) : (
+                    <img 
+                      src={getSafeExerciseImage(selectedExerciseInfo.image_url, selectedExerciseInfo.name, selectedExerciseInfo.category)} 
+                      alt={selectedExerciseInfo.name} 
+                      className="w-full h-full object-contain opacity-60"
+                      referrerPolicy="no-referrer"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=200&auto=format&fit=crop';
+                      }}
+                    />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] to-transparent" />
                 </div>
 

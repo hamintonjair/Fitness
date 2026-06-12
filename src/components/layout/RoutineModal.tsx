@@ -4,7 +4,7 @@ import { X, Search, Dumbbell, Zap, Play, Check, ChevronRight, Plus, Minus } from
 import { exerciseService, Exercise } from '../../services/exerciseService';
 import { routineService } from '../../services/routineService';
 import { settingsService } from '../../services/settingsService';
-import { getExerciseImage } from '../../lib/exerciseImages';
+import { getExerciseImage, getSafeExerciseImage } from '../../lib/exerciseImages';
 
 interface RoutineModalProps {
   isOpen: boolean;
@@ -24,7 +24,7 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
   const [selectedMuscle, setSelectedMuscle] = useState<string>('Todos');
   const [settings, setSettings] = useState<any>(null);
 
-  const muscles = ['Todos', 'Pecho', 'Espalda', 'Piernas', 'Hombros', 'Brazos', 'Core', 'Glúteos', 'Cardio'];
+  const muscles = ['Todos', 'Abdomen', 'Bíceps', 'Cardio', 'Espalda', 'Glúteos', 'Hombros', 'Pantorrillas', 'Pectorales', 'Piernas', 'Tríceps'];
 
   useEffect(() => {
     async function loadSettings() {
@@ -63,21 +63,36 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
     }
   }
 
+  const isCategoryMatch = (exCategory: string | undefined | null, targetCat: string) => {
+    if (targetCat === 'Todos') return true;
+    if (!exCategory) return false;
+
+    const catVal = exCategory.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const filterVal = targetCat.toLowerCase().trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    if (catVal === filterVal) return true;
+
+    // Custom mapping rules for robust matching
+    if (filterVal === 'abdomen' && (catVal === 'core' || catVal === 'abdomen')) return true;
+    if (filterVal === 'biceps' && (catVal === 'biceps' || catVal === 'brazos')) return true;
+    if (filterVal === 'triceps' && (catVal === 'triceps' || catVal === 'brazos')) return true;
+    if (filterVal === 'pectorales' && (catVal === 'pectoral' || catVal === 'pectorales' || catVal === 'pecho' || catVal === 'chest')) return true;
+    if (filterVal === 'piernas' && (catVal === 'piernas' || catVal === 'legs')) return true;
+    if (filterVal === 'gluteos' && (catVal === 'gluteos' || catVal === 'glutes')) return true;
+    if (filterVal === 'hombros' && (catVal === 'hombros' || catVal === 'shoulders')) return true;
+    if (filterVal === 'espalda' && (catVal === 'espalda' || catVal === 'back')) return true;
+    
+    return false;
+  };
+
+  const getMuscleCount = (m: string) => {
+    if (m === 'Todos') return exercises.length;
+    return exercises.filter(ex => isCategoryMatch(ex.category, m)).length;
+  };
+
   const filteredExercises = exercises.filter(ex => {
     const matchesSearch = ex.name.toLowerCase().includes(searchTerm.toLowerCase());
-    const categoryVal = (ex.category || 'Otros').toLowerCase().trim();
-    const filterVal = selectedMuscle.toLowerCase().trim();
-    const matchesMuscle = selectedMuscle === 'Todos' || categoryVal === filterVal || (
-      // Map Spanish filter values to English category values
-      filterVal === 'pecho' && categoryVal === 'chest' ||
-      filterVal === 'espalda' && categoryVal === 'back' ||
-      filterVal === 'piernas' && categoryVal === 'legs' ||
-      filterVal === 'hombros' && categoryVal === 'shoulders' ||
-      filterVal === 'brazos' && categoryVal === 'arms' ||
-      filterVal === 'core' && categoryVal === 'core' ||
-      filterVal === 'glúteos' && (categoryVal === 'glutes' || categoryVal === 'gluteos') ||
-      filterVal === 'cardio' && categoryVal === 'cardio'
-    );
+    const matchesMuscle = isCategoryMatch(ex.category, selectedMuscle);
     return matchesSearch && matchesMuscle;
   });
 
@@ -283,7 +298,7 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
                       boxShadow: `0 8px 16px ${settings?.primary_color || '#6366f1'}4D`
                     } : {}}
                   >
-                    {m}
+                    {m} ({getMuscleCount(m)})
                   </button>
                 ))}
               </div>
@@ -306,11 +321,11 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
                         boxShadow: `0 0 20px ${settings?.primary_color || '#6366f1'}1A`
                       } : {}}
                     >
-                      <div className="w-20 h-20 bg-zinc-950 rounded-2xl overflow-hidden flex items-center justify-center relative shrink-0 border border-white/5">
+                      <div className="w-48 h-32 bg-zinc-950 rounded-2xl overflow-hidden flex items-center justify-center relative shrink-0 border border-white/5">
                          <img 
-                           src={(ex.image_url && ex.image_url.length > 5) ? ex.image_url : getExerciseImage(ex.name, ex.category)} 
+                           src={getSafeExerciseImage(ex.image_url, ex.name, ex.category)} 
                            alt={ex.name} 
-                           className="w-full h-full object-cover" 
+                           className="w-full h-full object-contain" 
                          />
                          {isSelected && (
                            <div className="absolute inset-0 flex items-center justify-center" style={{ backgroundColor: `${settings?.primary_color || '#6366f1'}CC` }}>

@@ -23,6 +23,7 @@ interface UserProfile {
   coach_id?: string | null;
   birth_date?: string | null;
   phone?: string | null;
+  cedula?: string | null;
   birthday_greeting?: string | null;
   created_at?: string;
 }
@@ -355,6 +356,7 @@ export const useAuthStore = create<AuthState>()(
               coach_id: state.profile.coach_id,
               birth_date: state.profile.birth_date,
               phone: state.profile.phone,
+              cedula: state.profile.cedula,
               birthday_greeting: state.profile.birthday_greeting,
             }
           : null,

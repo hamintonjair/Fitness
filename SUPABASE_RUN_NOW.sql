@@ -35,3 +35,75 @@ BEGIN
     END IF;
 END $$;
 
+-- NUEVA TABLA PARA HISTORIAL DE ARQUEOS (PERSISTENTE EN SERVIDOR)
+CREATE TABLE IF NOT EXISTS public.cash_register_sessions (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  opened_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  opened_by TEXT NOT NULL,
+  opening_balance DECIMAL(10,2) NOT NULL,
+  closed_at TIMESTAMPTZ,
+  cash_inflows DECIMAL(10,2) DEFAULT 0.00,
+  transfer_inflows DECIMAL(10,2) DEFAULT 0.00,
+  expected_balance DECIMAL(10,2) DEFAULT 0.00,
+  actual_balance DECIMAL(10,2) DEFAULT 0.00,
+  difference DECIMAL(10,2) DEFAULT 0.00,
+  notes TEXT,
+  is_open BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- SEGURIDAD RLS
+ALTER TABLE public.cash_register_sessions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins can manage cash register sessions" ON public.cash_register_sessions;
+CREATE POLICY "Admins can manage cash register sessions" ON public.cash_register_sessions FOR ALL USING (public.is_admin());
+DROP POLICY IF EXISTS "Staff can view cash register sessions" ON public.cash_register_sessions;
+CREATE POLICY "Staff can view cash register sessions" ON public.cash_register_sessions FOR SELECT USING (public.is_staff());
+
+-- ACTUALIZAR TABLA DE VENTAS CON SELLER_ID
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sales' AND column_name='seller_id') THEN
+        ALTER TABLE public.sales ADD COLUMN seller_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
+    END IF;
+END $$;
+
+-- ACTUALIZAR RLS DE VENTAS
+DROP POLICY IF EXISTS "Users can view own sales" ON public.sales;
+CREATE POLICY "Users can view own sales" ON public.sales FOR SELECT USING (auth.uid() = user_id OR auth.uid() = seller_id OR public.is_admin());
+DROP POLICY IF EXISTS "Staff can insert sales" ON public.sales;
+CREATE POLICY "Staff can insert sales" ON public.sales FOR INSERT WITH CHECK (public.is_staff());
+
+-- PERMISOS DE TABLA PARA ROL AUTENTICADO (Fix 403)
+GRANT ALL ON public.cash_register_sessions TO authenticated;
+GRANT ALL ON public.cash_register_sessions TO service_role;
+GRANT ALL ON public.sales TO authenticated;
+GRANT ALL ON public.sale_items TO authenticated;
+
+-- Asegurar unicidad de email en profiles para prevenir duplicidad usuario/cliente (insensible a Mayúsculas)
+DROP INDEX IF EXISTS public.profiles_email_lower_unique_idx;
+CREATE UNIQUE INDEX profiles_email_lower_unique_idx ON public.profiles (LOWER(email));
+
+DO $$ 
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint 
+        WHERE conname = 'profiles_email_key'
+    ) THEN
+        ALTER TABLE public.profiles ADD CONSTRAINT profiles_email_key UNIQUE (email);
+    END IF;
+END $$;
+
+-- Función para verificar si un correo existe (Bypassing RLS)
+CREATE OR REPLACE FUNCTION public.check_email_exists(email_to_check TEXT)
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.profiles 
+        WHERE LOWER(email) = LOWER(trim(email_to_check))
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+GRANT EXECUTE ON FUNCTION public.check_email_exists(TEXT) TO anon, authenticated;
+

@@ -10,6 +10,8 @@ import {
   Coffee,
   CreditCard,
   Receipt,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { useAuthStore } from "../../store/useAuthStore";
@@ -23,7 +25,7 @@ export function MobilePurchases() {
 
   // Pagination
   const [page, setPage] = useState(1);
-  const ITEMS_PER_PAGE = 10;
+  const ITEMS_PER_PAGE = 5;
 
   useEffect(() => {
     if (!user?.id) return;
@@ -48,7 +50,12 @@ export function MobilePurchases() {
         .select(
           `
           *,
-          sale_items (*)
+          sale_items (
+            *,
+            products (
+              name
+            )
+          )
         `,
         )
         .eq("user_id", user?.id)
@@ -200,21 +207,36 @@ export function MobilePurchases() {
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-zinc-800 pt-4">
-                  {sale.sale_items?.map((item: any, i: number) => (
-                    <div
-                      key={i}
-                      className="flex justify-between items-center text-xs"
-                    >
-                      <span className="text-zinc-400">
-                        {item.product_name || "Producto"}{" "}
-                        <span className="text-zinc-600">x{item.quantity}</span>
-                      </span>
-                      <span className="font-mono text-zinc-300">
-                        ${Number(item.subtotal).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
+                <div className="space-y-3.5 border-t border-zinc-800 pt-4">
+                  {sale.sale_items?.map((item: any, i: number) => {
+                    const quantity = Number(item.quantity || 1);
+                    const subtotal = Number(item.subtotal || 0);
+                    const unitPrice = Number(item.unit_price || (quantity > 0 ? subtotal / quantity : 0));
+
+                    return (
+                      <div
+                        key={i}
+                        className="flex justify-between items-center gap-4 text-xs bg-zinc-950/40 p-3 rounded-2xl border border-zinc-800/50"
+                      >
+                        <div className="flex-1 min-w-0">
+                          <p className="font-bold text-white text-[13px] leading-tight truncate">
+                            {item.products?.name || item.product_name || "Producto"}
+                          </p>
+                          <p className="text-[10px] text-zinc-500 uppercase font-black tracking-wider mt-1 flex items-center gap-1.5">
+                            <span>Cant: <strong className="text-zinc-300">{quantity}</strong></span>
+                            <span className="text-zinc-700">•</span>
+                            <span>Valor unitario: <strong className="text-zinc-300 font-mono">${unitPrice.toLocaleString()}</strong></span>
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <p className="text-[10px] text-zinc-450 uppercase font-black tracking-widest leading-none mb-1">Total</p>
+                          <span className="font-mono text-xs font-bold text-lime-400">
+                            ${subtotal.toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </motion.div>
             ))}
@@ -222,24 +244,47 @@ export function MobilePurchases() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="flex items-center justify-between pt-4">
-              <button
+            <div className="flex items-center justify-between pt-6 border-t border-zinc-900/80">
+              <motion.button
+                whileTap={page > 1 ? { scale: 0.95 } : undefined}
                 disabled={page === 1}
-                onClick={() => setPage(page - 1)}
-                className="p-3 bg-zinc-900 border border-zinc-800 rounded-2xl disabled:opacity-50 text-white font-bold"
+                onClick={() => {
+                  setPage(page - 1);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-xs font-black uppercase tracking-wider transition-all ${
+                  page === 1
+                    ? "bg-zinc-950 border-zinc-900 text-zinc-700 cursor-not-allowed"
+                    : "bg-zinc-900 hover:bg-zinc-850 active:bg-zinc-950 border-zinc-800 hover:border-zinc-700 text-zinc-300"
+                }`}
               >
-                Anterior
-              </button>
-              <span className="font-mono text-zinc-400 text-xs">
-                {page} / {totalPages}
-              </span>
-              <button
+                <ChevronLeft className="w-4 h-4 shrink-0" />
+                <span>Anterior</span>
+              </motion.button>
+
+              <div className="flex flex-col items-center gap-0.5 select-none">
+                <span className="text-[10px] text-zinc-500 uppercase font-black tracking-widest">Página</span>
+                <span className="font-mono text-xs font-bold text-white bg-zinc-900 px-3.5 py-1 rounded-full border border-zinc-850 shadow-inner">
+                  {page} <span className="text-zinc-650 font-normal">/</span> {totalPages}
+                </span>
+              </div>
+
+              <motion.button
+                whileTap={page < totalPages ? { scale: 0.95 } : undefined}
                 disabled={page === totalPages}
-                onClick={() => setPage(page + 1)}
-                className="p-3 bg-zinc-900 border border-zinc-800 rounded-2xl disabled:opacity-50 text-white font-bold"
+                onClick={() => {
+                  setPage(page + 1);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-2xl border text-xs font-black uppercase tracking-wider transition-all ${
+                  page === totalPages
+                    ? "bg-zinc-950 border-zinc-900 text-zinc-700 cursor-not-allowed"
+                    : "bg-zinc-900 hover:bg-zinc-850 active:bg-zinc-950 border-zinc-800 hover:border-zinc-700 text-zinc-300"
+                }`}
               >
-                Siguiente
-              </button>
+                <span>Siguiente</span>
+                <ChevronRight className="w-4 h-4 shrink-0" />
+              </motion.button>
             </div>
           )}
         </div>
