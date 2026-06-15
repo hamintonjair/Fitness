@@ -32,6 +32,8 @@ interface AuthState {
   user: User | null;
   profile: UserProfile | null;
   loading: boolean;
+  isOnline: boolean,
+  setIsOnline: (online: boolean) => void,
   setUser: (user: User | null) => Promise<void>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -114,6 +116,8 @@ export const useAuthStore = create<AuthState>()(
       user: null,
       profile: null,
       loading: true,
+      isOnline: navigator.onLine,
+      setIsOnline: (online) => set({ isOnline: online }),
 
       setUser: async (user) => {
         const currentState = get();

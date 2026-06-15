@@ -57,6 +57,7 @@ function OfflineNotice({ enabled }: { enabled?: boolean }) {
       const customEvent = e as CustomEvent<{ online: boolean }>;
       const online = customEvent.detail.online;
       setIsOffline(!online);
+      useAuthStore.getState().setIsOnline(online);
       
       if (online) {
         showToast('¡Conectado a Internet! Sincronizando datos...', 'success', 4000);

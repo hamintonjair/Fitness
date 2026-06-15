@@ -24,41 +24,10 @@ import { ToastContainer } from "../ui/ToastContainer";
 import { motion, AnimatePresence } from "motion/react";
 
 function NetworkStatusBadge() {
-  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const isOnline = useAuthStore((s) => s.isOnline);
   const [lastSync, setLastSync] = useState<string | null>(() => localStorage.getItem('flow-last-sync-time'));
 
   useEffect(() => {
-    // Perform initial check on mount to ensure starting state is accurate
-    const checkInitial = async () => {
-      try {
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 2000);
-        await fetch('/favicon.png?t=' + Date.now(), { method: 'HEAD', signal: controller.signal, cache: 'no-store' });
-        clearTimeout(timeoutId);
-        setIsOffline(false);
-      } catch (e) {
-        setIsOffline(true);
-      }
-    };
-    if (navigator.onLine) {
-      checkInitial();
-    } else {
-      setIsOffline(true);
-    }
-
-    const handleStatusChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ online: boolean }>;
-      const online = customEvent.detail.online;
-      setIsOffline(!online);
-      if (online) {
-        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        localStorage.setItem('flow-last-sync-time', timeStr);
-        setLastSync(timeStr);
-      }
-    };
-
-    window.addEventListener('app-network-status-changed', handleStatusChange);
-
     const handleSynced = () => {
       const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
       setLastSync(timeStr);
@@ -66,18 +35,17 @@ function NetworkStatusBadge() {
     window.addEventListener('offline-data-synced', handleSynced);
 
     return () => {
-      window.removeEventListener('app-network-status-changed', handleStatusChange);
       window.removeEventListener('offline-data-synced', handleSynced);
     };
   }, []);
 
   return (
     <div className="fixed top-4 right-4 z-[980] flex items-center gap-1.5 px-3 py-1.5 bg-zinc-950/85 border border-white/5 hover:border-white/10 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-md select-none transition-all">
-      <div className={`w-1.5 h-1.5 rounded-full ${isOffline ? 'bg-amber-500 animate-pulse' : 'bg-green-500'}`} />
+      <div className={`w-1.5 h-1.5 rounded-full ${!isOnline ? 'bg-amber-500 animate-pulse' : 'bg-green-500'}`} />
       <span className="text-[8px] font-black uppercase tracking-widest text-zinc-400">
-        {isOffline ? 'Modo Offline' : 'En Línea'}
+        {!isOnline ? 'Modo Offline' : 'En Línea'}
       </span>
-      {lastSync && !isOffline && (
+      {lastSync && isOnline && (
         <span className="text-[7.5px] font-mono text-zinc-550 tracking-normal hidden min-[360px]:inline">
           • Sync: {lastSync}
         </span>
@@ -347,7 +315,7 @@ export function MobileLayout() {
 
   return (
     <div
-      className={`min-h-screen ${bgClass} ${mobileTheme === "light" ? "light-theme" : ""} text-white font-sans flex flex-col relative transition-all duration-700 overflow-hidden`}
+      className={`min-h-screen pt-safe ${bgClass} ${mobileTheme === "light" ? "light-theme" : ""} text-white font-sans flex flex-col relative transition-all duration-700 overflow-hidden`}
       style={bgInlineStyle}
     >
       <ToastContainer />
