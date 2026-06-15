@@ -24,6 +24,28 @@ export function RoutineLibrary() {
   const [settings, setSettings] = useState<any>(settingsService.getLocalSettings());
   const [routineToDelete, setRoutineToDelete] = useState<string | null>(null);
 
+  // Expanded Routines Dict
+  const [expandedRoutines, setExpandedRoutines] = useState<Record<string, boolean>>({});
+
+  // Pointer reorder drag states
+  const dragTimeout = React.useRef<any>(null);
+  const startY = React.useRef<number>(0);
+  const currentDraggedIndex = React.useRef<number | null>(null);
+  const currentDraggedType = React.useRef<'my' | 'coach' | null>(null);
+
+  const [dragState, setDragState] = useState<{
+    index: number | null;
+    type: 'my' | 'coach' | null;
+    offsetY: number;
+  }>({ index: null, type: null, offsetY: 0 });
+
+  const toggleExpand = (id: string) => {
+    setExpandedRoutines(prev => ({
+      ...prev,
+      [id]: !prev[id]
+    }));
+  };
+
   useEffect(() => {
     const isAnyModalOpen = isModalOpen || isQuickModalOpen || !!routineToDelete;
     const event = new CustomEvent('mobile-modal-state', {
@@ -32,8 +54,38 @@ export function RoutineLibrary() {
     window.dispatchEvent(event);
   }, [isModalOpen, isQuickModalOpen, routineToDelete]);
 
+  const sortRoutinesWithSavedOrder = (allRoutines: Routine[], userId: string | undefined) => {
+    if (!userId) return allRoutines;
+    try {
+      const savedOrder = localStorage.getItem(`flow-routine-order-${userId}`);
+      if (savedOrder) {
+        const orderedIds = JSON.parse(savedOrder);
+        if (Array.isArray(orderedIds)) {
+          const orderMap = new Map<string, number>();
+          orderedIds.forEach((id, idx) => orderMap.set(id, idx));
+
+          return [...allRoutines].sort((a, b) => {
+            const indexA = orderMap.has(a.id) ? orderMap.get(a.id)! : 9999;
+            const indexB = orderMap.has(b.id) ? orderMap.get(b.id)! : 9999;
+            if (indexA !== indexB) return indexA - indexB;
+            return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+          });
+        }
+      }
+    } catch (e) {
+      console.warn('Error reading routine order from localStorage:', e);
+    }
+    return allRoutines;
+  };
+
   useEffect(() => {
     loadData();
+
+    // Listener para actualizar la lista cuando se crea/elimina una rutina
+    const handleRoutineUpdate = () => {
+      loadRoutines();
+    };
+    window.addEventListener('routine-list-updated', handleRoutineUpdate);
 
     if (!supabase || !profile?.id) return;
 
@@ -55,6 +107,7 @@ export function RoutineLibrary() {
       .subscribe();
 
     return () => {
+      window.removeEventListener('routine-list-updated', handleRoutineUpdate);
       if (supabase) {
         supabase.removeChannel(channel);
       }
@@ -74,7 +127,8 @@ export function RoutineLibrary() {
           return settingsService.getLocalSettings();
         })
       ]);
-      setRoutines(allRoutines || []);
+      const sorted = sortRoutinesWithSavedOrder(allRoutines || [], profile?.id);
+      setRoutines(sorted);
       setSettings(sData);
     } catch (error) {
       console.error('Error loading library data:', error);
@@ -86,7 +140,8 @@ export function RoutineLibrary() {
   async function loadRoutines() {
     try {
       const data = await routineService.getRoutines();
-      setRoutines(data || []);
+      const sorted = sortRoutinesWithSavedOrder(data || [], profile?.id);
+      setRoutines(sorted);
     } catch (error) {
       console.error('Error loading routines:', error);
     }
@@ -130,19 +185,189 @@ export function RoutineLibrary() {
     return r.user_id === profile?.id && !!r.coach_id && r.coach_id !== profile?.id;
   });
 
-  const renderRoutineCard = (routine: Routine, idx?: number) => {
+  const handleSwap = (type: 'my' | 'coach', fromIdx: number, toIdx: number) => {
+    const subset = type === 'my' ? [...myRoutines] : [...coachRoutines];
+    if (toIdx < 0 || toIdx >= subset.length) return;
+
+    const temp = subset[fromIdx];
+    subset[fromIdx] = subset[toIdx];
+    subset[toIdx] = temp;
+
+    const orderedIds = subset.map(r => r.id);
+    const otherSubset = type === 'my' ? coachRoutines : myRoutines;
+    const fallbackSubset = routines.filter(r => !myRoutines.some(x => x.id === r.id) && !coachRoutines.some(x => x.id === r.id));
+
+    const fullOrderedList = [
+      ...orderedIds,
+      ...otherSubset.map(r => r.id),
+      ...fallbackSubset.map(r => r.id)
+    ];
+
+    localStorage.setItem(`flow-routine-order-${profile?.id}`, JSON.stringify(fullOrderedList));
+
+    setRoutines(prev => {
+      const orderMap = new Map<string, number>();
+      fullOrderedList.forEach((id, idx) => orderMap.set(id, idx));
+      return [...prev].sort((a, b) => {
+        const idxA = orderMap.has(a.id) ? orderMap.get(a.id)! : 9999;
+        const idxB = orderMap.has(b.id) ? orderMap.get(b.id)! : 9999;
+        return idxA - idxB;
+      });
+    });
+  };
+
+  // COMENTARIO: Permite mover las tarjetas sosteniendo presionado para organizar el orden de las rutinas de forma persistente.
+  const handlePointerDown = (
+    e: React.PointerEvent<HTMLDivElement>, 
+    index: number, 
+    type: 'my' | 'coach',
+    routineId: string
+  ) => {
+    if (e.button !== 0) return;
+
+    const target = e.target as HTMLElement;
+    if (target.closest('button') || target.closest('a') || target.closest('input') || target.closest('select')) {
+      return;
+    }
+
+    startY.current = e.clientY;
+    currentDraggedIndex.current = index;
+    currentDraggedType.current = type;
+
+    dragTimeout.current = setTimeout(() => {
+      try {
+        if (navigator.vibrate) {
+          navigator.vibrate(40);
+        }
+      } catch (err) {}
+
+      setDragState({
+        index,
+        type,
+        offsetY: 0
+      });
+
+      document.body.style.overflow = 'hidden';
+      document.body.style.userSelect = 'none';
+    }, 450);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (dragTimeout.current) {
+      const distance = Math.abs(e.clientY - startY.current);
+      if (distance > 8) {
+        clearTimeout(dragTimeout.current);
+        dragTimeout.current = null;
+      }
+    }
+  };
+
+  const handlePointerUpOrLeave = (e: React.PointerEvent<HTMLDivElement>, routineId: string) => {
+    if (dragTimeout.current) {
+      clearTimeout(dragTimeout.current);
+      dragTimeout.current = null;
+    }
+
+    if (dragState.index !== null) {
+      setDragState({ index: null, type: null, offsetY: 0 });
+      currentDraggedIndex.current = null;
+      currentDraggedType.current = null;
+      document.body.style.overflow = '';
+      document.body.style.userSelect = '';
+    } else {
+      toggleExpand(routineId);
+    }
+  };
+
+  useEffect(() => {
+    if (dragState.index === null) return;
+
+    const handleGlobalPointerMove = (e: PointerEvent) => {
+      if (dragState.index === null || currentDraggedIndex.current === null || !currentDraggedType.current) return;
+
+      const deltaY = e.clientY - startY.current;
+      setDragState(prev => ({ ...prev, offsetY: deltaY }));
+
+      const threshold = 100;
+      const idx = currentDraggedIndex.current;
+      const type = currentDraggedType.current;
+
+      if (deltaY > threshold) {
+        const subset = type === 'my' ? myRoutines : coachRoutines;
+        if (idx < subset.length - 1) {
+          handleSwap(type, idx, idx + 1);
+          startY.current = e.clientY;
+          currentDraggedIndex.current = idx + 1;
+          setDragState(prev => ({ ...prev, index: idx + 1, offsetY: 0 }));
+        }
+      } else if (deltaY < -threshold) {
+        if (idx > 0) {
+          handleSwap(type, idx, idx - 1);
+          startY.current = e.clientY;
+          currentDraggedIndex.current = idx - 1;
+          setDragState(prev => ({ ...prev, index: idx - 1, offsetY: 0 }));
+        }
+      }
+    };
+
+    const handleGlobalPointerUp = () => {
+      if (dragTimeout.current) {
+        clearTimeout(dragTimeout.current);
+        dragTimeout.current = null;
+      }
+      setDragState({ index: null, type: null, offsetY: 0 });
+      currentDraggedIndex.current = null;
+      currentDraggedType.current = null;
+      document.body.style.overflow = '';
+      document.body.style.userSelect = '';
+    };
+
+    window.addEventListener('pointermove', handleGlobalPointerMove);
+    window.addEventListener('pointerup', handleGlobalPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', handleGlobalPointerMove);
+      window.removeEventListener('pointerup', handleGlobalPointerUp);
+    };
+  }, [dragState.index, routines]);
+
+  const renderRoutineCard = (routine: Routine, idx: number, type: 'my' | 'coach') => {
     const exercisesCount = (routine as any).routine_exercises?.length || 0;
     const totalSeries = (routine as any).routine_exercises?.reduce((acc: number, ex: any) => acc + (ex.sets || 3), 0) || 0;
     const totalReps = (routine as any).routine_exercises?.reduce((acc: number, ex: any) => acc + ((ex.sets || 3) * (ex.reps || 10)), 0) || 0;
 
+    const isExpanded = !!expandedRoutines[routine.id] || (isActive && activeRoutineId === routine.id);
+    const isDragging = dragState.index === idx && dragState.type === type;
+
     return (
       <motion.div
-        key={routine.id || `routine-${idx}`}
-        className="bg-[#151520] border border-white/5 rounded-[2.5rem] p-8 space-y-6 shadow-2xl relative overflow-hidden group"
+        key={routine.id}
+        layout
+        transition={{
+          type: 'spring',
+          stiffness: 300,
+          damping: 30
+        }}
+        onPointerDown={(e) => handlePointerDown(e, idx, type, routine.id)}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(e) => handlePointerUpOrLeave(e, routine.id)}
+        onPointerCancel={(e) => handlePointerUpOrLeave(e, routine.id)}
+        className={`bg-[#151520] border rounded-[2.5rem] p-7 shadow-2xl relative overflow-hidden transition-all select-none ${
+          isDragging ? 'z-50 border-white/20' : 'border-white/5 hover:bg-[#1a1a27]'
+        }`}
+        style={isDragging ? {
+          transform: `translateY(${dragState.offsetY}px) scale(1.02)`,
+          boxShadow: '0 30px 60px rgba(0, 0, 0, 0.6), 0 0 20px rgba(99, 102, 241, 0.25)',
+          borderColor: settings?.primary_color || '#6366f1',
+          touchAction: 'none',
+          cursor: 'grabbing'
+        } : {
+          touchAction: 'none',
+          cursor: 'grab'
+        }}
       >
         <div className="flex justify-between items-start">
           <div className="space-y-1">
-            <h4 className="text-xl font-black text-white italic uppercase tracking-tighter flex items-center gap-2">
+            <h4 className="text-lg font-black text-white italic uppercase tracking-tighter flex items-center gap-2">
               {routine.name}
               {isActive && activeRoutineId === routine.id && (
                 <span className="bg-amber-500 text-black text-[8px] font-black uppercase px-2 py-0.5 rounded-full animate-pulse font-sans">
@@ -157,100 +382,136 @@ export function RoutineLibrary() {
               )}
             </h4>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-black uppercase text-zinc-500 tracking-widest">{routine.category}</span>
+              <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: settings?.primary_color || '#6366f1' }}>
+                {routine.category}
+              </span>
             </div>
           </div>
-          <span className="text-[8px] font-black uppercase px-3 py-1 rounded-full border"
-                style={{ backgroundColor: `${settings?.primary_color || '#6366f1'}1A`, color: settings?.primary_color || '#6366f1', borderColor: `${settings?.primary_color || '#6366f1'}33` }}>
-            {routine.category}
-          </span>
-        </div>
-
-        {/* Quick Stats Bar */}
-        <div className="grid grid-cols-3 gap-3 bg-[#0A0A0F]/50 p-4 rounded-3xl border border-white/5">
-          <div className="text-center space-y-1">
-            <span className="block text-lg font-black text-white leading-none">{exercisesCount}</span>
-            <span className="block text-[8px] font-black uppercase tracking-widest text-zinc-600">Ejercicios</span>
-          </div>
-          <div className="text-center space-y-1 border-x border-white/10">
-            <span className="block text-lg font-black text-white leading-none">{totalSeries}</span>
-            <span className="block text-[8px] font-black uppercase tracking-widest text-zinc-600">Series</span>
-          </div>
-          <div className="text-center space-y-1">
-            <span className="block text-lg font-black text-white leading-none">{totalReps}</span>
-            <span className="block text-[8px] font-black uppercase tracking-widest text-zinc-600">Total Reps</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-[8px] font-black uppercase px-2.5 py-1 rounded-full border border-white/5 bg-[#0A0A0F]/50 text-zinc-400">
+              {exercisesCount} Ejercicios
+            </span>
+            <ChevronRight 
+              className={`w-5 h-5 text-zinc-500 transition-transform duration-300 ${isExpanded ? 'rotate-90 text-white' : 'rotate-0'}`} 
+            />
           </div>
         </div>
 
-        {/* Exercises List Preview */}
-        <div className="space-y-2">
-          {(routine as any).routine_exercises?.slice(0, 4).map((ex: any, idx: number) => (
-            <div key={ex.id || `re-${idx}`} className="bg-[#0A0A0F]/40 p-3 rounded-2xl flex items-center justify-between border border-white/5">
-              <div className="flex items-center gap-3">
-                <div className="w-24 h-24 bg-zinc-950 rounded-lg overflow-hidden border border-white/5 shrink-0">
-                   <img 
-                     src={getSafeExerciseImage(ex.exercise?.image_url, ex.exercise?.name, ex.exercise?.category)} 
-                     alt={ex.exercise?.name} 
-                     className="w-full h-full object-contain opacity-60" 
-                     referrerPolicy="no-referrer"
-                     onError={(e) => {
-                       (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=200&auto=format&fit=crop';
-                     }}
-                   />
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-[11px] font-black uppercase tracking-tight text-zinc-300">{ex.exercise?.name}</span>
-                  <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-widest">{ex.exercise?.category}</span>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black"
-                      style={{ backgroundColor: `${settings?.primary_color || '#6366f1'}33`, color: settings?.primary_color || '#6366f1' }}>
-                   {ex.sets || 3}
-                 </div>
-                 <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest">
-                   {ex.reps || 10} reps
-                 </span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex gap-4 pt-2">
-          {isActive && activeRoutineId === routine.id ? (
-            <Link 
-              to="/mobile/active"
-              state={{ continueSession: true }}
-              className="flex-1 text-black py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl animate-pulse"
-              style={{ 
-                backgroundColor: '#f59e0b',
-                boxShadow: `0 10px 20px rgba(245, 158, 11, 0.4)`
-              }}
-            >
-              <Zap className="w-3.5 h-3.5 fill-black text-black" />
-              Continuar
-            </Link>
-          ) : (
-            <Link 
-              to="/mobile/active"
-              state={{ routineId: routine.id }}
-              className="flex-1 text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl"
-              style={{ 
-                backgroundColor: settings?.primary_color || '#6366f1',
-                boxShadow: `0 10px 20px ${settings?.primary_color || '#6366f1'}4D`
-              }}
-            >
-              <Play className="w-3 h-3 fill-current" />
-              Iniciar
-            </Link>
-          )}
-          <button 
-            onClick={() => setRoutineToDelete(routine.id)}
-            className="w-1/3 bg-red-500/10 text-red-500 border border-red-500/20 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest cursor-pointer hover:bg-red-500/20 active:scale-95 transition-all"
+        {/* Collapsed Compact Stats (only visible when collapsed) */}
+        {!isExpanded && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="flex items-center gap-2 mt-4 text-[9px] font-black uppercase text-zinc-500 tracking-wider bg-[#0A0A0F]/25 px-4 py-2 rounded-xl border border-white/5 w-fit"
           >
-            Eliminar
-          </button>
-        </div>
+            <span>{totalSeries} Series</span>
+            <span className="text-zinc-700">•</span>
+            <span>{totalReps} Total Reps</span>
+          </motion.div>
+        )}
+
+        {/* Expanded Content with Slide Down effect */}
+        <AnimatePresence initial={false}>
+          {isExpanded && (
+            <motion.div
+              initial={{ height: 0, opacity: 0, marginTop: 0 }}
+              animate={{ height: 'auto', opacity: 1, marginTop: 24 }}
+              exit={{ height: 0, opacity: 0, marginTop: 0 }}
+              className="overflow-hidden space-y-6"
+            >
+              {/* Quick Stats Bar */}
+              <div className="grid grid-cols-3 gap-3 bg-[#0A0A0F]/50 p-4 rounded-3xl border border-white/5">
+                <div className="text-center space-y-1">
+                  <span className="block text-lg font-black text-white leading-none">{exercisesCount}</span>
+                  <span className="block text-[8px] font-black uppercase tracking-widest text-zinc-600">Ejercicios</span>
+                </div>
+                <div className="text-center space-y-1 border-x border-white/10">
+                  <span className="block text-lg font-black text-white leading-none">{totalSeries}</span>
+                  <span className="block text-[8px] font-black uppercase tracking-widest text-zinc-600">Series</span>
+                </div>
+                <div className="text-center space-y-1">
+                  <span className="block text-lg font-black text-white leading-none">{totalReps}</span>
+                  <span className="block text-[8px] font-black uppercase tracking-widest text-zinc-600">Total Reps</span>
+                </div>
+              </div>
+
+              {/* Exercises List Preview */}
+              <div className="space-y-2">
+                {(routine as any).routine_exercises?.slice(0, 4).map((ex: any, idx: number) => (
+                  <div key={ex.id || `re-${idx}`} className="bg-[#0A0A0F]/40 p-3 rounded-2xl flex items-center justify-between border border-white/5">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 bg-zinc-950 rounded-xl overflow-hidden border border-white/5 shrink-0 flex items-center justify-center">
+                         <img 
+                           src={getSafeExerciseImage(ex.exercise?.image_url, ex.exercise?.name, ex.exercise?.category)} 
+                           alt={ex.exercise?.name} 
+                           className="w-full h-full object-contain opacity-70" 
+                           referrerPolicy="no-referrer"
+                           onError={(e) => {
+                             (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?q=80&w=200&auto=format&fit=crop';
+                           }}
+                         />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-[11px] font-black uppercase tracking-tight text-zinc-300">{ex.exercise?.name}</span>
+                        <span className="text-[8px] font-bold text-zinc-600 uppercase tracking-widest">{ex.exercise?.category}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-3">
+                       <div className="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black"
+                            style={{ backgroundColor: `${settings?.primary_color || '#6366f1'}33`, color: settings?.primary_color || '#6366f1' }}>
+                         {ex.sets || 3}
+                       </div>
+                       <span className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest">
+                         {ex.reps || 10} reps
+                       </span>
+                    </div>
+                  </div>
+                ))}
+                {(routine as any).routine_exercises?.length > 4 && (
+                  <p className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest text-center pt-1 text-zinc-500">
+                    + {(routine as any).routine_exercises.length - 4} ejercicios más
+                  </p>
+                )}
+              </div>
+
+              <div className="flex gap-4 pt-2">
+                {isActive && activeRoutineId === routine.id ? (
+                  <Link 
+                    to="/mobile/active"
+                    state={{ continueSession: true }}
+                    className="flex-1 text-black py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl animate-pulse"
+                    style={{ 
+                      backgroundColor: '#f59e0b',
+                      boxShadow: `0 10px 20px rgba(245, 158, 11, 0.4)`
+                    }}
+                  >
+                    <Zap className="w-3.5 h-3.5 fill-black text-black" />
+                    Continuar
+                  </Link>
+                ) : (
+                  <Link 
+                    to="/mobile/active"
+                    state={{ routineId: routine.id }}
+                    className="flex-1 text-white py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 shadow-xl"
+                    style={{ 
+                      backgroundColor: settings?.primary_color || '#6366f1',
+                      boxShadow: `0 10px 20px ${settings?.primary_color || '#6366f1'}4D`
+                    }}
+                  >
+                    <Play className="w-3 h-3 fill-current" />
+                    Iniciar
+                  </Link>
+                )}
+                <button 
+                  onClick={(e) => { e.stopPropagation(); setRoutineToDelete(routine.id); }}
+                  className="w-1/3 bg-red-500/10 text-red-500 border border-red-500/20 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest cursor-pointer hover:bg-red-500/20 active:scale-95 transition-all"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.div>
     );
   };
@@ -336,13 +597,21 @@ export function RoutineLibrary() {
             <>
               {/* Mis Rutinas Propias */}
               <div className="space-y-6">
-                <div className="flex items-center gap-3 px-2">
-                  <span className="text-xl">🏋️</span>
-                  <h3 className="text-sm font-black uppercase tracking-widest text-white italic">Mis Rutinas Propias</h3>
+                <div className="flex items-center justify-between px-2">
+                  <div className="flex items-center gap-3">
+                    <span className="text-xl">🏋️</span>
+                    <h3 className="text-sm font-black uppercase tracking-widest text-white italic">Mis Rutinas Propias</h3>
+                  </div>
+                  {/* COMENTARIO: Indicación visual de que se pueden reordenar las tarjetas manteniendo sostenido */}
+                  {myRoutines.length > 1 && (
+                    <span className="text-[8px] font-black uppercase tracking-widest text-zinc-500 animate-pulse bg-white/5 px-2.5 py-1 rounded-full border border-white/5">
+                      Sostén para organizar orden
+                    </span>
+                  )}
                 </div>
                 {myRoutines.length > 0 ? (
                   <div className="space-y-6">
-                    {myRoutines.map((routine, idx) => renderRoutineCard(routine, idx))}
+                    {myRoutines.map((routine, idx) => renderRoutineCard(routine, idx, 'my'))}
                   </div>
                 ) : (
                   <div className="bg-[#151520] border border-dashed border-zinc-800 rounded-[3rem] p-12 text-center space-y-4">
@@ -355,13 +624,21 @@ export function RoutineLibrary() {
               {/* Rutinas Asignadas por Coach */}
               {profile?.role === 'user' && (
                 <div className="space-y-6">
-                  <div className="flex items-center gap-3 px-2">
-                    <span className="text-xl">🎯</span>
-                    <h3 className="text-sm font-black uppercase tracking-widest text-white italic">Rutinas de tu Coach</h3>
+                  <div className="flex items-center justify-between px-2">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl">🎯</span>
+                      <h3 className="text-sm font-black uppercase tracking-widest text-white italic">Rutinas de tu Coach</h3>
+                    </div>
+                    {/* COMENTARIO: Indicación visual de que se pueden reordenar las tarjetas de coach manteniendo sostenido */}
+                    {coachRoutines.length > 1 && (
+                      <span className="text-[8px] font-black uppercase tracking-widest text-zinc-500 bg-white/5 px-2.5 py-1 rounded-full border border-white/5">
+                        Sostén para organizar orden
+                      </span>
+                    )}
                   </div>
                   {coachRoutines.length > 0 ? (
                     <div className="space-y-6">
-                      {coachRoutines.map((routine, idx) => renderRoutineCard(routine, idx))}
+                      {coachRoutines.map((routine, idx) => renderRoutineCard(routine, idx, 'coach'))}
                     </div>
                   ) : (
                     <div className="bg-[#151520] border border-dashed border-zinc-800 rounded-[3rem] p-12 text-center space-y-4">

@@ -14,12 +14,77 @@ import {
   Bell,
   X,
   AlertCircle,
+  Wifi,
+  WifiOff,
 } from "lucide-react";
 import { settingsService } from "../../services/settingsService";
 import { useWorkoutStore } from "../../store/useWorkoutStore";
 import { useAuthStore } from "../../store/useAuthStore";
 import { ToastContainer } from "../ui/ToastContainer";
 import { motion, AnimatePresence } from "motion/react";
+
+function NetworkStatusBadge() {
+  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [lastSync, setLastSync] = useState<string | null>(() => localStorage.getItem('flow-last-sync-time'));
+
+  useEffect(() => {
+    // Perform initial check on mount to ensure starting state is accurate
+    const checkInitial = async () => {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2000);
+        await fetch('/favicon.png?t=' + Date.now(), { method: 'HEAD', signal: controller.signal, cache: 'no-store' });
+        clearTimeout(timeoutId);
+        setIsOffline(false);
+      } catch (e) {
+        setIsOffline(true);
+      }
+    };
+    if (navigator.onLine) {
+      checkInitial();
+    } else {
+      setIsOffline(true);
+    }
+
+    const handleStatusChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ online: boolean }>;
+      const online = customEvent.detail.online;
+      setIsOffline(!online);
+      if (online) {
+        const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        localStorage.setItem('flow-last-sync-time', timeStr);
+        setLastSync(timeStr);
+      }
+    };
+
+    window.addEventListener('app-network-status-changed', handleStatusChange);
+
+    const handleSynced = () => {
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setLastSync(timeStr);
+    };
+    window.addEventListener('offline-data-synced', handleSynced);
+
+    return () => {
+      window.removeEventListener('app-network-status-changed', handleStatusChange);
+      window.removeEventListener('offline-data-synced', handleSynced);
+    };
+  }, []);
+
+  return (
+    <div className="fixed top-4 right-4 z-[980] flex items-center gap-1.5 px-3 py-1.5 bg-zinc-950/85 border border-white/5 hover:border-white/10 rounded-full shadow-[0_4px_20px_rgba(0,0,0,0.4)] backdrop-blur-md select-none transition-all">
+      <div className={`w-1.5 h-1.5 rounded-full ${isOffline ? 'bg-amber-500 animate-pulse' : 'bg-green-500'}`} />
+      <span className="text-[8px] font-black uppercase tracking-widest text-zinc-400">
+        {isOffline ? 'Modo Offline' : 'En Línea'}
+      </span>
+      {lastSync && !isOffline && (
+        <span className="text-[7.5px] font-mono text-zinc-550 tracking-normal hidden min-[360px]:inline">
+          • Sync: {lastSync}
+        </span>
+      )}
+    </div>
+  );
+}
 
 export function MobileLayout() {
   const navigate = useNavigate();
@@ -75,6 +140,75 @@ export function MobileLayout() {
       }
     }
   }, [profile]);
+
+  // Sincronización robusta de la barra de estado del sistema (iOS/Android), meta tags y fondo del body
+  useEffect(() => {
+    let targetColor = "#0c0c0e"; // default oscuro profundo
+    if (mobileTheme === "light") {
+      targetColor = "#fafafb"; // default claro
+      if (settings?.background_style === "pure_black") {
+        targetColor = "#ffffff";
+      } else if (settings?.background_style === "coal_vignette") {
+        targetColor = "#e4e4e7";
+      } else if (settings?.background_style === "brand_glow" || settings?.background_style === "brand_aurora") {
+        targetColor = "#fafafa";
+      }
+    } else {
+      targetColor = "#0c0c0e";
+      if (settings?.background_style === "pure_black") {
+        targetColor = "#000000";
+      } else if (settings?.background_style === "coal_vignette" || settings?.background_style === "brand_glow" || settings?.background_style === "brand_aurora") {
+        targetColor = "#000000";
+      }
+    }
+
+    // Asegurar que el fondo del HTML/BODY coincida para evitar destellos blancos o barras de estado asimétricas
+    document.documentElement.style.backgroundColor = targetColor;
+    document.body.style.backgroundColor = targetColor;
+
+    if (mobileTheme === "light") {
+      document.documentElement.classList.add("light-theme");
+      document.body.classList.add("light-theme");
+    } else {
+      document.documentElement.classList.remove("light-theme");
+      document.body.classList.remove("light-theme");
+    }
+
+    // Actualizar meta tags del PWA dinámicamente según el tema activo
+    let themeColorMeta = document.querySelector('meta[name="theme-color"]');
+    if (!themeColorMeta) {
+      themeColorMeta = document.createElement('meta');
+      themeColorMeta.setAttribute('name', 'theme-color');
+      document.head.appendChild(themeColorMeta);
+    }
+    themeColorMeta.setAttribute('content', targetColor);
+
+    let appleMeta = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (!appleMeta) {
+      appleMeta = document.createElement('meta');
+      appleMeta.setAttribute('name', 'apple-mobile-web-app-status-bar-style');
+      document.head.appendChild(appleMeta);
+    }
+    appleMeta.setAttribute('content', 'default');
+
+    // Integración y actualización segura para Capacitor Native StatusBar
+    const updateNativeStatusBar = async () => {
+      try {
+        const { StatusBar, Style } = await import('@capacitor/status-bar');
+        
+        if (mobileTheme === "light") {
+          await StatusBar.setStyle({ style: Style.Light }); // Iconos oscuros para fondo claro
+          await StatusBar.setBackgroundColor({ color: targetColor });
+        } else {
+          await StatusBar.setStyle({ style: Style.Dark }); // Iconos claros para fondo oscuro
+          await StatusBar.setBackgroundColor({ color: targetColor });
+        }
+      } catch (err) {
+        // Ignorar de forma segura fuera de entornos nativos (ej. navegador o iFrame de previsualización)
+      }
+    };
+    updateNativeStatusBar();
+  }, [mobileTheme, settings]);
 
   const isFullNamePlaceholder = !profile?.full_name || 
     profile?.full_name === 'Atleta' || 
@@ -217,6 +351,7 @@ export function MobileLayout() {
       style={bgInlineStyle}
     >
       <ToastContainer />
+      <NetworkStatusBadge />
 
       {/* simulated push notification from top */}
       <AnimatePresence>

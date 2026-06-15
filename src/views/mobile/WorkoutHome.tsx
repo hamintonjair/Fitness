@@ -94,12 +94,36 @@ export function WorkoutHome() {
           r.coach_id !== profile?.id
         );
         
-        const combined = [...onlyMyOwn, ...assignedByCoach];
+        const combinedBeforeSort = [...onlyMyOwn, ...assignedByCoach];
         coachRoutines.forEach(cr => {
-          if (!combined.some(r => r.id === cr.id)) {
-            combined.push(cr);
+          if (!combinedBeforeSort.some(r => r.id === cr.id)) {
+            combinedBeforeSort.push(cr);
           }
         });
+
+        // Ordenar según el orden personalizado guardado en la biblioteca
+        let combined = combinedBeforeSort;
+        if (profile?.id) {
+          try {
+            const savedOrder = localStorage.getItem(`flow-routine-order-${profile.id}`);
+            if (savedOrder) {
+              const orderedIds = JSON.parse(savedOrder);
+              if (Array.isArray(orderedIds)) {
+                const orderMap = new Map<string, number>();
+                orderedIds.forEach((id, idx) => orderMap.set(id, idx));
+
+                combined = [...combinedBeforeSort].sort((a, b) => {
+                  const indexA = orderMap.has(a.id) ? orderMap.get(a.id)! : 9999;
+                  const indexB = orderMap.has(b.id) ? orderMap.get(b.id)! : 9999;
+                  if (indexA !== indexB) return indexA - indexB;
+                  return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+                });
+              }
+            }
+          } catch (e) {
+            console.warn('Error reading routine order in WorkoutHome:', e);
+          }
+        }
 
         setRoutines(combined);
         setSettings(sData);

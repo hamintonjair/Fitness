@@ -8,7 +8,8 @@ import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { useAuthStore } from './store/useAuthStore';
 import { settingsService } from './services/settingsService';
 import { subscriptionService } from './services/subscriptionService';
-import { LogIn, Dumbbell, AlertTriangle, ExternalLink, Settings as SettingsIcon, WifiOff, Eye, EyeOff, Smartphone, Download, Apple, ChevronUp, ChevronDown, Share, User, ChevronRight } from 'lucide-react';
+import { routineService } from './services/routineService';
+import { LogIn, Dumbbell, AlertTriangle, ExternalLink, Settings as SettingsIcon, Wifi, WifiOff, Eye, EyeOff, Smartphone, Download, Apple, ChevronUp, ChevronDown, Share, User, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { lazy, Suspense } from 'react';
 
@@ -31,19 +32,61 @@ function LoadingScreen({ logoUrl }: { logoUrl?: string }) {
 
 function OfflineNotice({ enabled }: { enabled?: boolean }) {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const showToast = useToastStore((s) => s.show);
 
   useEffect(() => {
-    const handleOnline = () => setIsOffline(false);
-    const handleOffline = () => setIsOffline(true);
+    const checkInitial = async () => {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2000);
+        await fetch('/favicon.png?t=' + Date.now(), { method: 'HEAD', signal: controller.signal, cache: 'no-store' });
+        clearTimeout(timeoutId);
+        setIsOffline(false);
+      } catch (e) {
+        setIsOffline(true);
+      }
+    };
+    if (navigator.onLine) {
+      checkInitial();
+    } else {
+      setIsOffline(true);
+    }
 
-    window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
+    const handleStatusChange = async (e: Event) => {
+      const customEvent = e as CustomEvent<{ online: boolean }>;
+      const online = customEvent.detail.online;
+      setIsOffline(!online);
+      
+      if (online) {
+        showToast('¡Conectado a Internet! Sincronizando datos...', 'success', 4000);
+        setIsSyncing(true);
+        try {
+          await routineService.syncOfflineData();
+          showToast('Datos locales sincronizados correctamente con la base de datos.', 'success', 5000);
+        } catch (err) {
+          console.error('Error syncing local data upon reconnect:', err);
+        } finally {
+          setIsSyncing(false);
+        }
+      } else {
+        showToast('Estás en modo offline. Las acciones se guardarán localmente.', 'warning', 5000);
+      }
+    };
+
+    window.addEventListener('app-network-status-changed', handleStatusChange);
+
+    // Initial silent check
+    if (navigator.onLine) {
+      routineService.syncOfflineData().catch(err => {
+        console.warn('Initial sync error:', err);
+      });
+    }
 
     return () => {
-      window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
+      window.removeEventListener('app-network-status-changed', handleStatusChange);
     };
-  }, []);
+  }, [showToast]);
 
   return (
     <AnimatePresence>
@@ -52,10 +95,10 @@ function OfflineNotice({ enabled }: { enabled?: boolean }) {
           initial={{ y: -100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -100, opacity: 0 }}
-          className="fixed top-0 left-0 right-0 z-[9999] bg-amber-500 text-black px-4 py-2 flex items-center justify-center gap-2 font-bold text-xs uppercase tracking-widest shadow-lg"
+          className="fixed top-0 left-0 right-0 z-[9999] bg-amber-500 text-black px-4 py-3 flex items-center justify-center gap-2.5 font-bold text-xs uppercase tracking-widest shadow-lg"
         >
-          <WifiOff className="w-4 h-4" />
-          Modo Offline Activo - Los datos se sincronizarán al conectar
+          <WifiOff className="w-4 h-4 animate-bounce" />
+          <span>Modo Offline Activo - Los cambios se guardarán en tu celular</span>
         </motion.div>
       )}
     </AnimatePresence>
@@ -143,6 +186,69 @@ export default function App() {
       }
     }
   });
+
+  // Global robust network connection monitor
+  useEffect(() => {
+    let lastKnownOnline = navigator.onLine;
+
+    const checkRealConnectivity = async () => {
+      const currentlyOnline = navigator.onLine;
+      if (!currentlyOnline) {
+        if (lastKnownOnline) {
+          lastKnownOnline = false;
+          window.dispatchEvent(new CustomEvent('app-network-status-changed', { detail: { online: false } }));
+        }
+        return;
+      }
+
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 2000);
+        // Try to fetch favicon with a cache buster
+        await fetch('/favicon.png?t=' + Date.now(), {
+          method: 'HEAD',
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+        clearTimeout(timeoutId);
+        
+        if (!lastKnownOnline) {
+          lastKnownOnline = true;
+          window.dispatchEvent(new CustomEvent('app-network-status-changed', { detail: { online: true } }));
+        }
+      } catch (err) {
+        if (lastKnownOnline) {
+          lastKnownOnline = false;
+          window.dispatchEvent(new CustomEvent('app-network-status-changed', { detail: { online: false } }));
+        }
+      }
+    };
+
+    // Immediate execution
+    checkRealConnectivity();
+
+    const handleNativeOnline = () => {
+      checkRealConnectivity();
+    };
+    const handleNativeOffline = () => {
+      if (lastKnownOnline) {
+        lastKnownOnline = false;
+        window.dispatchEvent(new CustomEvent('app-network-status-changed', { detail: { online: false } }));
+      }
+    };
+
+    window.addEventListener('online', handleNativeOnline);
+    window.addEventListener('offline', handleNativeOffline);
+
+    // Keep checking every 4 seconds
+    const interval = setInterval(checkRealConnectivity, 4000);
+
+    return () => {
+      window.removeEventListener('online', handleNativeOnline);
+      window.removeEventListener('offline', handleNativeOffline);
+      clearInterval(interval);
+    };
+  }, []);
 
   // 1. Settings management
   useEffect(() => {
