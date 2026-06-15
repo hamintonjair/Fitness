@@ -16,6 +16,7 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
   const [step, setStep] = useState(1); // 1: Info, 2: Exercises
   const [name, setName] = useState('');
   const [category, setCategory] = useState('Tren Superior');
+  const [customCategory, setCustomCategory] = useState('');
   const [selectedExercises, setSelectedExercises] = useState<{ exercise: Exercise, sets: number, reps: number }[]>([]);
   
   const [exercises, setExercises] = useState<Exercise[]>([]);
@@ -37,6 +38,11 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
   useEffect(() => {
     if (isOpen) {
       window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: true } }));
+      setName('');
+      setCategory('Tren Superior');
+      setCustomCategory('');
+      setSelectedExercises([]);
+      setStep(1);
     } else {
       window.dispatchEvent(new CustomEvent('mobile-modal-state', { detail: { open: false } }));
     }
@@ -126,10 +132,13 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
 
   const handleSave = async () => {
     try {
+      const finalCategory = category === '__custom__' ? (customCategory.trim() || 'Personalizada') : category;
       const routine = await routineService.create({
         name,
-        category,
-        description: ROUTINE_DESCRIPTIONS[category] || '',
+        category: finalCategory,
+        description: category === '__custom__' 
+          ? `Rutina personalizada para entrenamiento de ${customCategory.trim() || 'fuerza'}.` 
+          : (ROUTINE_DESCRIPTIONS[category] || ''),
         user_id: '', // Handled by service
         is_public: false
       });
@@ -203,13 +212,40 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
                     className="w-full bg-[#0A0A0F] border border-zinc-800 rounded-3xl p-5 text-sm focus:border-opacity-50 outline-none transition-all font-bold appearance-none"
                     style={{ borderColor: settings?.primary_color || '#6366f1' }}
                   >
-                    <option>Tren Superior</option>
-                    <option>Tren Inferior</option>
-                    <option>Full Body</option>
-                    <option>Cardio</option>
+                    <option value="Tren Superior">Tren Superior</option>
+                    <option value="Tren Inferior">Tren Inferior</option>
+                    <option value="Full Body">Full Body</option>
+                    <option value="Cardio">Cardio</option>
+                    <option value="__custom__">➕ Crear Categoría Personalizada...</option>
                   </select>
 
-                  {ROUTINE_DESCRIPTIONS[category] && (
+                  {category === '__custom__' && (
+                    <motion.div 
+                      initial={{ opacity: 0, y: -5 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="space-y-2 mt-2"
+                    >
+                      <label 
+                        className="text-[10px] font-black uppercase tracking-widest block pl-2" 
+                        style={{ color: settings?.primary_color || '#6366f1' }}
+                      >
+                        Nombre de tu Categoría Personalizada
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ej: Fuerza Max, HIIT Core, Pierna Pesada..."
+                        value={customCategory}
+                        onChange={(e) => setCustomCategory(e.target.value)}
+                        className="w-full bg-[#0A0A0F] border border-zinc-800 rounded-3xl p-5 text-sm outline-none transition-all font-bold"
+                        style={{ 
+                          borderColor: customCategory ? (settings?.primary_color || '#6366f1') : undefined,
+                          boxShadow: customCategory ? `0 0 20px ${settings?.primary_color || '#6366f1'}1A` : undefined
+                        }}
+                      />
+                    </motion.div>
+                  )}
+
+                  {category !== '__custom__' && ROUTINE_DESCRIPTIONS[category] && (
                     <motion.div 
                       initial={{ opacity: 0, y: -5 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -363,14 +399,14 @@ export function RoutineModal({ isOpen, onClose, onSave }: RoutineModalProps) {
             </button>
           )}
           <button 
-            disabled={!name || (step === 1 && selectedExercises.length === 0)}
+            disabled={!name || (category === '__custom__' && !customCategory.trim()) || (step === 1 && selectedExercises.length === 0)}
             onClick={step === 1 ? handleSave : () => setStep(1)}
             className={`flex-[2] font-black py-6 rounded-[2rem] text-xs uppercase tracking-widest flex items-center justify-center gap-3 active:scale-95 transition-all shadow-2xl ${
-              (!name || (step === 1 && selectedExercises.length === 0))
+              (!name || (category === '__custom__' && !customCategory.trim()) || (step === 1 && selectedExercises.length === 0))
                 ? 'bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-50'
                 : 'text-white'
             }`}
-            style={(!name || (step === 1 && selectedExercises.length === 0)) ? {} : { 
+            style={(!name || (category === '__custom__' && !customCategory.trim()) || (step === 1 && selectedExercises.length === 0)) ? {} : { 
               backgroundColor: settings?.primary_color || '#6366f1',
               boxShadow: `0 8px 25px ${(settings?.primary_color || '#6366f1')}66`
             }}
