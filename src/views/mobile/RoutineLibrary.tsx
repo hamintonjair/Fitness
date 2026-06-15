@@ -92,15 +92,26 @@ export function RoutineLibrary() {
     }
   }
 
-  const categories = [
-    { id: 'Todas', name: 'Todas' },
-    { id: 'Tren Superior', name: 'Tren Superior' },
-    { id: 'Tren Inferior', name: 'Tren Inferior' },
-    { id: 'Full Body', name: 'Full Body' },
-    { id: 'Cardio', name: 'Cardio' },
-  ];
-
   const [selectedCategory, setSelectedCategory] = useState<string>('Todas');
+
+  const categories = React.useMemo(() => {
+    const baseCategories = [
+      { id: 'Todas', name: 'Todas' },
+      { id: 'Tren Superior', name: 'Tren Superior' },
+      { id: 'Tren Inferior', name: 'Tren Inferior' },
+      { id: 'Full Body', name: 'Full Body' },
+      { id: 'Cardio', name: 'Cardio' },
+    ];
+    
+    const existing = new Set(baseCategories.map(c => c.id));
+    routines.forEach(r => {
+      if (r.category && !existing.has(r.category)) {
+        baseCategories.push({ id: r.category, name: r.category });
+        existing.add(r.category);
+      }
+    });
+    return baseCategories;
+  }, [routines]);
 
   const filteredRoutines = routines.filter(r => 
     (r.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
