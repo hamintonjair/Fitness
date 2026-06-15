@@ -19,6 +19,7 @@ export function Routines() {
     is_public: true
   });
   const [selectedExercises, setSelectedExercises] = useState<{ exercise_id: string, sets: number, reps: number, name: string }[]>([]);
+  const [customCategory, setCustomCategory] = useState('');
 
   useEffect(() => {
     loadData();
@@ -52,8 +53,10 @@ export function Routines() {
     e.preventDefault();
     if (!user) return;
     try {
+      const finalCategory = newRoutine.category === '__custom__' ? (customCategory.trim() || 'Personalizada') : newRoutine.category;
       const routine = await routineService.create({
         ...newRoutine,
+        category: finalCategory,
         user_id: user.id
       });
       
@@ -63,6 +66,7 @@ export function Routines() {
       
       setIsModalOpen(false);
       setNewRoutine({ name: '', description: '', category: 'Tren Superior', is_public: true });
+      setCustomCategory('');
       setSelectedExercises([]);
       loadData();
     } catch (error) {
@@ -222,7 +226,22 @@ export function Routines() {
                         <option value="Tren Inferior">Tren Inferior</option>
                         <option value="Full Body">Full Body</option>
                         <option value="Cardio">Cardio</option>
+                        <option value="__custom__">➕ Crear Categoría Personalizada...</option>
                       </select>
+
+                      {newRoutine.category === '__custom__' && (
+                        <div className="space-y-2 mt-2">
+                          <label className="text-[10px] font-black uppercase tracking-[0.2em] text-lime-400 ml-1">Nombre de la Categoría Personalizada</label>
+                          <input 
+                            required
+                            type="text" 
+                            placeholder="Ej: Pierna Pesada, Fuerza, HIIT, etc."
+                            className="w-full bg-zinc-950 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold placeholder:text-zinc-800"
+                            value={customCategory}
+                            onChange={(e) => setCustomCategory(e.target.value)}
+                          />
+                        </div>
+                      )}
                     </div>
 
                     <div className="bg-zinc-950 border border-zinc-800 p-6 rounded-[2rem] space-y-4">
@@ -332,7 +351,7 @@ export function Routines() {
                 <button 
                   form="routine-form"
                   type="submit"
-                  disabled={!newRoutine.name || selectedExercises.length === 0}
+                  disabled={!newRoutine.name || (newRoutine.category === '__custom__' && !customCategory.trim()) || selectedExercises.length === 0}
                   className="bg-lime-400 text-black px-12 py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-lime-500 transition-all active:scale-95 shadow-xl shadow-lime-400/10 disabled:opacity-50 disabled:grayscale disabled:scale-100"
                 >
                   Publicar Rutina
