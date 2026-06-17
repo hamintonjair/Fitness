@@ -116,30 +116,8 @@ export function Profile() {
         
         // Filter routines for this user
         if (profile?.id) {
-          const myRoutinesFiltered = (allRoutines || []).filter((r: any) => r.user_id === profile.id);
-          
-          let sortedRoutines = myRoutinesFiltered;
-          try {
-            const savedOrder = localStorage.getItem(`flow-routine-order-${profile.id}`);
-            if (savedOrder) {
-              const orderedIds = JSON.parse(savedOrder);
-              if (Array.isArray(orderedIds)) {
-                const orderMap = new Map<string, number>();
-                orderedIds.forEach((id, idx) => orderMap.set(id, idx));
-
-                sortedRoutines = [...myRoutinesFiltered].sort((a, b) => {
-                  const indexA = orderMap.has(a.id) ? orderMap.get(a.id)! : 9999;
-                  const indexB = orderMap.has(b.id) ? orderMap.get(b.id)! : 9999;
-                  if (indexA !== indexB) return indexA - indexB;
-                  return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-                });
-              }
-            }
-          } catch (e) {
-            console.warn('Error reading routine order in Profile:', e);
-          }
-
-          setRoutines(sortedRoutines);
+          const myRoutines = (allRoutines || []).filter((r: any) => r.user_id === profile.id);
+          setRoutines(myRoutines);
         }
       } catch (error) {
         console.error(error);

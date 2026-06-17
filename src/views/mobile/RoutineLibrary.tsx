@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Play, Clock, Dumbbell, Star, ChevronRight, Zap, Target, X, Trash2, UserCheck } from 'lucide-react';
+import { Search, Play, Clock, Dumbbell, Star, ChevronRight, Zap, Target, X, Trash2, UserCheck, GripVertical } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { routineService, Routine } from '../../services/routineService';
 import { settingsService } from '../../services/settingsService';
@@ -28,7 +28,6 @@ export function RoutineLibrary() {
   const [expandedRoutines, setExpandedRoutines] = useState<Record<string, boolean>>({});
 
   // Pointer reorder drag states
-  const dragTimeout = React.useRef<any>(null);
   const startY = React.useRef<number>(0);
   const currentDraggedIndex = React.useRef<number | null>(null);
   const currentDraggedType = React.useRef<'my' | 'coach' | null>(null);
@@ -81,12 +80,6 @@ export function RoutineLibrary() {
   useEffect(() => {
     loadData();
 
-    // Listener para actualizar la lista cuando se crea/elimina una rutina
-    const handleRoutineUpdate = () => {
-      loadRoutines();
-    };
-    window.addEventListener('routine-list-updated', handleRoutineUpdate);
-
     if (!supabase || !profile?.id) return;
 
     // Subscribe to realtime changes for routines to catch new assignments
@@ -107,7 +100,6 @@ export function RoutineLibrary() {
       .subscribe();
 
     return () => {
-      window.removeEventListener('routine-list-updated', handleRoutineUpdate);
       if (supabase) {
         supabase.removeChannel(channel);
       }
@@ -185,8 +177,8 @@ export function RoutineLibrary() {
     return r.user_id === profile?.id && !!r.coach_id && r.coach_id !== profile?.id;
   });
 
-  const handleSwap = (type: 'my' | 'coach', fromIdx: number, toIdx: number) => {
-    const subset = type === 'my' ? [...myRoutines] : [...coachRoutines];
+  const handleSwap = (fromIdx: number, toIdx: number) => {
+    const subset = [...routines];
     if (toIdx < 0 || toIdx >= subset.length) return;
 
     const temp = subset[fromIdx];
@@ -194,47 +186,11 @@ export function RoutineLibrary() {
     subset[toIdx] = temp;
 
     const orderedIds = subset.map(r => r.id);
-    const otherSubset = type === 'my' ? coachRoutines : myRoutines;
-    const fallbackSubset = routines.filter(r => !myRoutines.some(x => x.id === r.id) && !coachRoutines.some(x => x.id === r.id));
-
-    const fullOrderedList = [
-      ...orderedIds,
-      ...otherSubset.map(r => r.id),
-      ...fallbackSubset.map(r => r.id)
-    ];
-
-    localStorage.setItem(`flow-routine-order-${profile?.id}`, JSON.stringify(fullOrderedList));
-
-    setRoutines(prev => {
-      const orderMap = new Map<string, number>();
-      fullOrderedList.forEach((id, idx) => orderMap.set(id, idx));
-      return [...prev].sort((a, b) => {
-        const idxA = orderMap.has(a.id) ? orderMap.get(a.id)! : 9999;
-        const idxB = orderMap.has(b.id) ? orderMap.get(b.id)! : 9999;
-        return idxA - idxB;
-      });
-    });
+    localStorage.setItem(`flow-routine-order-${profile?.id}`, JSON.stringify(orderedIds));
+    setRoutines(subset);
   };
 
-  // COMENTARIO: Permite mover las tarjetas sosteniendo presionado para organizar el orden de las rutinas de forma persistente.
-  const handlePointerDown = (
-    e: React.PointerEvent<HTMLDivElement>, 
-    index: number, 
-    type: 'my' | 'coach',
-    routineId: string
-  ) => {
-    if (e.button !== 0) return;
-
-    const target = e.target as HTMLElement;
-    if (target.closest('button') || target.closest('a') || target.closest('input') || target.closest('select')) {
-      return;
-    }
-
-    startY.current = e.clientY;
-    currentDraggedIndex.current = index;
-    currentDraggedType.current = type;
-
-    dragTimeout.current = setTimeout(() => {
+  const initiateMove = (index: number) => {
       try {
         if (navigator.vibrate) {
           navigator.vibrate(40);
@@ -243,66 +199,38 @@ export function RoutineLibrary() {
 
       setDragState({
         index,
-        type,
+        type: null,
         offsetY: 0
       });
-
+      
       document.body.style.overflow = 'hidden';
-      document.body.style.userSelect = 'none';
-    }, 450);
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragTimeout.current) {
-      const distance = Math.abs(e.clientY - startY.current);
-      if (distance > 8) {
-        clearTimeout(dragTimeout.current);
-        dragTimeout.current = null;
-      }
-    }
-  };
-
-  const handlePointerUpOrLeave = (e: React.PointerEvent<HTMLDivElement>, routineId: string) => {
-    if (dragTimeout.current) {
-      clearTimeout(dragTimeout.current);
-      dragTimeout.current = null;
-    }
-
-    if (dragState.index !== null) {
-      setDragState({ index: null, type: null, offsetY: 0 });
-      currentDraggedIndex.current = null;
-      currentDraggedType.current = null;
-      document.body.style.overflow = '';
-      document.body.style.userSelect = '';
-    } else {
-      toggleExpand(routineId);
-    }
+      document.body.style.touchAction = 'none';
+      
+      currentDraggedIndex.current = index;
   };
 
   useEffect(() => {
     if (dragState.index === null) return;
 
     const handleGlobalPointerMove = (e: PointerEvent) => {
-      if (dragState.index === null || currentDraggedIndex.current === null || !currentDraggedType.current) return;
+      if (dragState.index === null || currentDraggedIndex.current === null) return;
 
       const deltaY = e.clientY - startY.current;
       setDragState(prev => ({ ...prev, offsetY: deltaY }));
 
       const threshold = 100;
       const idx = currentDraggedIndex.current;
-      const type = currentDraggedType.current;
 
       if (deltaY > threshold) {
-        const subset = type === 'my' ? myRoutines : coachRoutines;
-        if (idx < subset.length - 1) {
-          handleSwap(type, idx, idx + 1);
+        if (idx < routines.length - 1) {
+          handleSwap(idx, idx + 1);
           startY.current = e.clientY;
           currentDraggedIndex.current = idx + 1;
           setDragState(prev => ({ ...prev, index: idx + 1, offsetY: 0 }));
         }
       } else if (deltaY < -threshold) {
         if (idx > 0) {
-          handleSwap(type, idx, idx - 1);
+          handleSwap(idx, idx - 1);
           startY.current = e.clientY;
           currentDraggedIndex.current = idx - 1;
           setDragState(prev => ({ ...prev, index: idx - 1, offsetY: 0 }));
@@ -311,15 +239,10 @@ export function RoutineLibrary() {
     };
 
     const handleGlobalPointerUp = () => {
-      if (dragTimeout.current) {
-        clearTimeout(dragTimeout.current);
-        dragTimeout.current = null;
-      }
       setDragState({ index: null, type: null, offsetY: 0 });
       currentDraggedIndex.current = null;
-      currentDraggedType.current = null;
       document.body.style.overflow = '';
-      document.body.style.userSelect = '';
+      document.body.style.touchAction = '';
     };
 
     window.addEventListener('pointermove', handleGlobalPointerMove);
@@ -330,13 +253,13 @@ export function RoutineLibrary() {
     };
   }, [dragState.index, routines]);
 
-  const renderRoutineCard = (routine: Routine, idx: number, type: 'my' | 'coach') => {
+  const renderRoutineCard = (routine: Routine, idx: number) => {
     const exercisesCount = (routine as any).routine_exercises?.length || 0;
     const totalSeries = (routine as any).routine_exercises?.reduce((acc: number, ex: any) => acc + (ex.sets || 3), 0) || 0;
     const totalReps = (routine as any).routine_exercises?.reduce((acc: number, ex: any) => acc + ((ex.sets || 3) * (ex.reps || 10)), 0) || 0;
 
-    const isExpanded = !!expandedRoutines[routine.id] || (isActive && activeRoutineId === routine.id);
-    const isDragging = dragState.index === idx && dragState.type === type;
+    const isExpanded = !!expandedRoutines[routine.id];
+    const isDragging = dragState.index === idx;
 
     return (
       <motion.div
@@ -347,10 +270,6 @@ export function RoutineLibrary() {
           stiffness: 300,
           damping: 30
         }}
-        onPointerDown={(e) => handlePointerDown(e, idx, type, routine.id)}
-        onPointerMove={handlePointerMove}
-        onPointerUp={(e) => handlePointerUpOrLeave(e, routine.id)}
-        onPointerCancel={(e) => handlePointerUpOrLeave(e, routine.id)}
         className={`bg-[#151520] border rounded-[2.5rem] p-7 shadow-2xl relative overflow-hidden transition-all select-none ${
           isDragging ? 'z-50 border-white/20' : 'border-white/5 hover:bg-[#1a1a27]'
         }`}
@@ -358,12 +277,8 @@ export function RoutineLibrary() {
           transform: `translateY(${dragState.offsetY}px) scale(1.02)`,
           boxShadow: '0 30px 60px rgba(0, 0, 0, 0.6), 0 0 20px rgba(99, 102, 241, 0.25)',
           borderColor: settings?.primary_color || '#6366f1',
-          touchAction: 'none',
-          cursor: 'grabbing'
-        } : {
-          touchAction: 'none',
-          cursor: 'grab'
-        }}
+          zIndex: 50
+        } : {}}
       >
         <div className="flex justify-between items-start">
           <div className="space-y-1">
@@ -388,12 +303,24 @@ export function RoutineLibrary() {
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                initiateMove(idx);
+              }}
+              className="p-2 bg-zinc-800/50 rounded-lg text-zinc-400 hover:text-white transition-colors border border-white/10 active:bg-zinc-700/50"
+              style={{ touchAction: 'none' }}
+            >
+              <GripVertical className="w-5 h-5" />
+            </button>
             <span className="text-[8px] font-black uppercase px-2.5 py-1 rounded-full border border-white/5 bg-[#0A0A0F]/50 text-zinc-400">
               {exercisesCount} Ejercicios
             </span>
-            <ChevronRight 
-              className={`w-5 h-5 text-zinc-500 transition-transform duration-300 ${isExpanded ? 'rotate-90 text-white' : 'rotate-0'}`} 
-            />
+            <button onClick={() => toggleExpand(routine.id)}>
+                <ChevronRight 
+                  className={`w-5 h-5 text-zinc-500 transition-transform duration-300 ${isExpanded ? 'rotate-90 text-white' : 'rotate-0'}`} 
+                />
+            </button>
           </div>
         </div>
 
@@ -602,16 +529,15 @@ export function RoutineLibrary() {
                     <span className="text-xl">🏋️</span>
                     <h3 className="text-sm font-black uppercase tracking-widest text-white italic">Mis Rutinas Propias</h3>
                   </div>
-                  {/* COMENTARIO: Indicación visual de que se pueden reordenar las tarjetas manteniendo sostenido */}
                   {myRoutines.length > 1 && (
-                    <span className="text-[8px] font-black uppercase tracking-widest text-zinc-500 animate-pulse bg-white/5 px-2.5 py-1 rounded-full border border-white/5">
-                      Sostén para organizar orden
+                    <span className="text-[8px] font-black uppercase tracking-widest text-zinc-500 bg-white/5 px-3 py-1.5 rounded-full border border-white/10">
+                      Mantén presionado el icono de la derecha para reordenar
                     </span>
                   )}
                 </div>
                 {myRoutines.length > 0 ? (
                   <div className="space-y-6">
-                    {myRoutines.map((routine, idx) => renderRoutineCard(routine, idx, 'my'))}
+                    {myRoutines.map((routine) => renderRoutineCard(routine, routines.findIndex(r => r.id === routine.id)))}
                   </div>
                 ) : (
                   <div className="bg-[#151520] border border-dashed border-zinc-800 rounded-[3rem] p-12 text-center space-y-4">
@@ -629,16 +555,15 @@ export function RoutineLibrary() {
                       <span className="text-xl">🎯</span>
                       <h3 className="text-sm font-black uppercase tracking-widest text-white italic">Rutinas de tu Coach</h3>
                     </div>
-                    {/* COMENTARIO: Indicación visual de que se pueden reordenar las tarjetas de coach manteniendo sostenido */}
                     {coachRoutines.length > 1 && (
-                      <span className="text-[8px] font-black uppercase tracking-widest text-zinc-500 bg-white/5 px-2.5 py-1 rounded-full border border-white/5">
-                        Sostén para organizar orden
+                      <span className="text-[8px] font-black uppercase tracking-widest text-zinc-500 bg-white/5 px-3 py-1.5 rounded-full border border-white/10">
+                        Mantén presionado el icono de la derecha para reordenar
                       </span>
                     )}
                   </div>
                   {coachRoutines.length > 0 ? (
                     <div className="space-y-6">
-                      {coachRoutines.map((routine, idx) => renderRoutineCard(routine, idx, 'coach'))}
+                      {coachRoutines.map((routine) => renderRoutineCard(routine, routines.findIndex(r => r.id === routine.id)))}
                     </div>
                   ) : (
                     <div className="bg-[#151520] border border-dashed border-zinc-800 rounded-[3rem] p-12 text-center space-y-4">
