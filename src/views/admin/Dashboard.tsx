@@ -179,7 +179,7 @@ export function Dashboard() {
             Panel de Control
             <Sparkles className="w-5 h-5 text-lime-400 shrink-0" />
           </h1>
-          <p className="text-zinc-500 font-medium italic text-sm">Resumen financiero y operativo unificado de FlexFlow Club y Cafetería</p>
+          <p className="text-zinc-500 font-medium italic text-sm">Resumen financiero y operativo unificado de Fitness Pro Club y Cafetería</p>
         </div>
         <div className="flex items-center gap-2 bg-zinc-900 px-4 py-2 border border-zinc-850 rounded-2xl text-[10px] font-mono text-zinc-400">
           <Clock className="w-3.5 h-3.5 text-lime-400 mr-1 animate-spin" style={{ animationDuration: '4s' }} />

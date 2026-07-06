@@ -44,7 +44,12 @@ export function resolveExerciseUrl(rawUrl: string | undefined | null): string {
     }
     
     // Use public Supabase Storage Ejercicios bucket
-    return `https://hrevstoabgdpgaypxhpd.supabase.co/storage/v1/object/public/Ejercicios/${normFolder}/${filename}`;
+    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+    const baseStorageUrl = supabaseUrl
+      ? `${supabaseUrl.replace(/\/$/, '')}/storage/v1/object/public/Ejercicios`
+      : 'https://zvahfajfkowlulsfpxmi.supabase.co/storage/v1/object/public/Ejercicios';
+      
+    return `${baseStorageUrl}/${normFolder}/${filename}`;
   }
   
   return url;

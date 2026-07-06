@@ -11,15 +11,6 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Fitness Pro" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js')
-            .then(reg => console.log('Service Worker registrado con éxito!', reg))
-            .catch(err => console.error('Error de registro del Service Worker:', err));
-        });
-      }
-    </script>
   </head>
   <body>
     <div id="root"></div>

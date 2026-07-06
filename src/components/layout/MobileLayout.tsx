@@ -62,7 +62,7 @@ export function MobileLayout() {
     if (profile && (profile.role === 'user' || !profile.role)) {
       const isFullNamePlaceholder = !profile.full_name || 
         profile.full_name === 'Atleta' || 
-        profile.full_name === 'Usuario FlexFlow' || 
+        profile.full_name === 'Usuario Fitness Pro' || 
         (profile.email && profile.full_name === profile.email.split('@')[0]);
 
       const hasMissing = isFullNamePlaceholder || !profile.phone || !profile.birth_date || !profile.height_cm || !profile.age || !profile.gender;
@@ -78,7 +78,7 @@ export function MobileLayout() {
 
   const isFullNamePlaceholder = !profile?.full_name || 
     profile?.full_name === 'Atleta' || 
-    profile?.full_name === 'Usuario FlexFlow' || 
+    profile?.full_name === 'Usuario Fitness Pro' || 
     (profile?.email && profile?.full_name === profile?.email.split('@')[0]);
 
   const missingFields: string[] = [];
@@ -221,7 +221,7 @@ export function MobileLayout() {
                   >
                     <Bell className="w-3.5 h-3.5 text-black" />
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">FlexFlow App</span>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">Fitness Pro</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[9px] font-bold text-zinc-500 uppercase">ahora</span>

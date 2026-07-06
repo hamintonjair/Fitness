@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { adminService } from '../../services/adminService';
+import { useAuthStore } from '../../store/useAuthStore';
 import { 
   Users, 
   CheckCircle, 
@@ -33,10 +34,14 @@ interface CheckinLog {
 }
 
 export default function CheckinLogs() {
+  const { profile } = useAuthStore();
+  const isReceptionist = profile?.role === 'recepcionista';
+
   const [logs, setLogs] = useState<CheckinLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('all');
+  const [filterDate, setFilterDate] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(1);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -62,8 +67,17 @@ export default function CheckinLogs() {
   async function handleClearAll() {
     setClearing(true);
     try {
-      await adminService.clearAllCheckinLogs();
-      setLogs([]);
+      if (filterDate) {
+        await adminService.clearCheckinLogsByDate(filterDate);
+        // Filtrar localmente los que no coinciden con la fecha borrada
+        setLogs(prev => prev.filter(log => {
+          const logDate = log.created_at.split('T')[0];
+          return logDate !== filterDate;
+        }));
+      } else {
+        await adminService.clearAllCheckinLogs();
+        setLogs([]);
+      }
       setShowClearConfirm(false);
     } catch (error) {
       console.error('Error clearing logs:', error);
@@ -83,7 +97,13 @@ export default function CheckinLogs() {
 
     const matchesStatus = filterStatus === 'all' || log.status === filterStatus;
 
-    return matchesSearch && matchesStatus;
+    let matchesDate = true;
+    if (filterDate) {
+      const logDate = log.created_at.split('T')[0];
+      matchesDate = logDate === filterDate;
+    }
+
+    return matchesSearch && matchesStatus && matchesDate;
   });
 
   // Calculate Metrics
@@ -100,7 +120,7 @@ export default function CheckinLogs() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filterStatus]);
+  }, [searchTerm, filterStatus, filterDate]);
 
   function getStatusBadge(status: string) {
     switch (status) {
@@ -140,13 +160,15 @@ export default function CheckinLogs() {
           <p className="text-zinc-500 font-medium italic">Historial de validación de membresías y control de accesos en tiempo real</p>
         </div>
         <div className="flex items-center gap-3">
-          <button
-            onClick={() => setShowClearConfirm(true)}
-            className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold text-xs uppercase tracking-wider border border-red-500/20 transition-all cursor-pointer"
-          >
-            <Trash2 className="w-4 h-4" />
-            Limpiar Todo
-          </button>
+          {!isReceptionist && (
+            <button
+              onClick={() => setShowClearConfirm(true)}
+              className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-red-500/10 hover:bg-red-500/20 text-red-500 font-bold text-xs uppercase tracking-wider border border-red-500/20 transition-all cursor-pointer"
+            >
+              <Trash2 className="w-4 h-4" />
+              {filterDate ? `Limpiar Día (${filterDate})` : 'Limpiar Todo'}
+            </button>
+          )}
           <button
             onClick={loadLogs}
             disabled={loading}
@@ -180,8 +202,14 @@ export default function CheckinLogs() {
                    <Trash2 className="w-10 h-10 text-red-500" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-2xl font-black italic uppercase tracking-tighter text-white">¿Borrar Historial?</h3>
-                  <p className="text-zinc-500 text-sm font-medium">Esta acción eliminará todos los registros de acceso actuales de forma permanente.</p>
+                  <h3 className="text-2xl font-black italic uppercase tracking-tighter text-white">
+                    {filterDate ? '¿Borrar Día?' : '¿Borrar Historial?'}
+                  </h3>
+                  <p className="text-zinc-500 text-sm font-medium">
+                    {filterDate 
+                      ? `Esta acción eliminará todos los registros de acceso del día ${filterDate} de forma permanente.` 
+                      : 'Esta acción eliminará todos los registros de acceso actuales de forma permanente.'}
+                  </p>
                 </div>
               </div>
 
@@ -261,23 +289,45 @@ export default function CheckinLogs() {
           />
         </div>
 
-        <div className="flex gap-2">
-          {['all', 'success', 'expired', 'not_found'].map((status) => {
-            const label = status === 'all' ? 'Todos' : status === 'success' ? 'Permitidos' : status === 'expired' ? 'Vencidos' : 'No Registrados';
-            return (
-              <button
-                key={status}
-                onClick={() => setFilterStatus(status)}
-                className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider border select-none transition-all cursor-pointer ${
-                  filterStatus === status 
-                    ? 'bg-lime-400 text-black border-lime-400 font-extrabold shadow-sm' 
-                    : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
-                }`}
+        <div className="flex flex-col sm:flex-row gap-3">
+          {/* Date Picker Input */}
+          <div className="relative flex items-center bg-zinc-900 border border-zinc-800 rounded-2xl focus-within:border-lime-400 transition-all px-4 py-2.5 text-white min-w-[180px]">
+            <Calendar className="w-4 h-4 text-zinc-500 mr-2 shrink-0" />
+            <input
+              type="date"
+              value={filterDate}
+              onChange={(e) => setFilterDate(e.target.value)}
+              className="bg-transparent text-white font-bold outline-none text-xs uppercase tracking-wider h-full w-full select-none cursor-pointer placeholder-zinc-600 [color-scheme:dark]"
+            />
+            {filterDate && (
+              <button 
+                onClick={() => setFilterDate('')}
+                className="ml-2 text-zinc-400 hover:text-white font-black text-sm uppercase transition-colors shrink-0"
+                title="Limpiar fecha"
               >
-                {label}
+                ×
               </button>
-            );
-          })}
+            )}
+          </div>
+
+          <div className="flex gap-2">
+            {['all', 'success', 'expired', 'not_found'].map((status) => {
+              const label = status === 'all' ? 'Todos' : status === 'success' ? 'Permitidos' : status === 'expired' ? 'Vencidos' : 'No Registrados';
+              return (
+                <button
+                  key={status}
+                  onClick={() => setFilterStatus(status)}
+                  className={`px-4 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider border select-none transition-all cursor-pointer ${
+                    filterStatus === status 
+                      ? 'bg-lime-400 text-black border-lime-400 font-extrabold shadow-sm' 
+                      : 'bg-zinc-900 text-zinc-400 border-zinc-800 hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 

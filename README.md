@@ -33,6 +33,35 @@ Un aspecto neurálgico del flujo administrativo de FlexFlow es la **renovación 
 
 ---
 
+## 📂 Gestión de Archivos Multimedia (Imágenes y Videos de Ejercicios)
+
+FlexFlow utiliza **Supabase Storage** de forma pública para alojar las imágenes/GIFs descriptivos y los videos explicativos de cada ejercicio.
+
+### 1. Configuración del Bucket en Supabase
+Para el correcto funcionamiento del sistema de recursos multimedia, se debe crear un bucket en la consola de Supabase con las siguientes especificaciones:
+- **Nombre del Bucket**: `Ejercicios`
+- **Privacidad**: **Público** (`Public bucket` activado). Esto permite que cualquiera pueda leer los objetos sin necesidad de tokens de autorización.
+- **Límites**: Sin restricciones de tamaño de archivo (se recomienda un límite de 50 MB) y sin restricciones de tipos MIME (se recomienda admitir imágenes y videos como mp4, webm, png, jpg, gif).
+
+### 2. Estructura de Carpetas por Categoría de Fuerza
+Dentro del bucket `Ejercicios`, los archivos multimedia se organizan en subcarpetas normalizadas basadas en la categoría del ejercicio. El sistema utiliza una función de resolución de rutas en `src/lib/exerciseImages.ts` que traduce los nombres de las categorías a minúsculas y sin acentos.
+
+La estructura recomendada en el bucket es la siguiente:
+- `Ejercicios/fuerza/` - Contiene las imágenes/videos de ejercicios de fuerza o desarrollo muscular.
+- `Ejercicios/cardio/` - Contiene las imágenes/videos de ejercicios cardiovasculares.
+- `Ejercicios/flexibilidad/` - Contiene las imágenes/videos de ejercicios de estiramiento y flexibilidad.
+- `Ejercicios/otros/` - Categoría por defecto para cualquier otro tipo de ejercicio.
+
+Los nombres de los archivos en el almacenamiento deben coincidir exactamente con el nombre o identificador guardado en la base de datos para cada ejercicio.
+
+### 3. Resolución de URLs Dinámicas
+El sistema construye dinámicamente las URLs de los recursos utilizando la función `getExerciseMediaUrl(folder, filename)` ubicada en `src/lib/exerciseImages.ts`. 
+
+- **Entorno de Desarrollo y Producción**: Si se define la variable de entorno `VITE_SUPABASE_URL` en el archivo `.env`, las URLs se construirán utilizando dicho dominio.
+- **Fallback**: De lo contrario, se utiliza la URL por defecto del proyecto configurado: `https://zvahfajfkowlulsfpxmi.supabase.co/storage/v1/object/public/Ejercicios`.
+
+---
+
 # 📖 MANUAL COMPLETO DE MÓDULOS
 
 FlexFlow está estructurado en dos grandes áreas funcionales: el **Panel de Administración Web** y el **Ecosistema Móvil del Atleta**.

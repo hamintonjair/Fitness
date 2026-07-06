@@ -8,7 +8,7 @@ import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { useAuthStore } from './store/useAuthStore';
 import { settingsService } from './services/settingsService';
 import { subscriptionService } from './services/subscriptionService';
-import { LogIn, Dumbbell, AlertTriangle, ExternalLink, Settings as SettingsIcon, WifiOff, Eye, EyeOff, Smartphone, Download, Apple, ChevronUp, ChevronDown, Share, User, ChevronRight } from 'lucide-react';
+import { LogIn, Dumbbell, AlertTriangle, ExternalLink, Settings as SettingsIcon, WifiOff, Eye, EyeOff, Smartphone, Download, Apple, ChevronUp, ChevronDown, Share, User, ChevronRight, KeyRound } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { lazy, Suspense } from 'react';
 
@@ -211,13 +211,50 @@ export default function App() {
   useEffect(() => {
     if (!isSupabaseConfigured) return;
 
+    // Detect password recovery or errors in URL hash/search on initial mount
+    const checkRecoveryParams = () => {
+      const hash = window.location.hash;
+      const search = window.location.search;
+      
+      const checkParams = (queryString: string) => {
+        const params = new URLSearchParams(queryString);
+        const type = params.get('type');
+        const error = params.get('error');
+        const errorCode = params.get('error_code');
+        const errorDescription = params.get('error_description');
+
+        if (type === 'recovery') {
+          setIsResettingPassword(true);
+          return true;
+        } else if (errorCode === 'otp_expired' || error === 'unauthorized_client' || error) {
+          const decodedDesc = errorDescription 
+            ? decodeURIComponent(errorDescription.replace(/\+/g, ' ')) 
+            : 'El enlace para restablecer tu contraseña ha expirado o ya ha sido utilizado.';
+          showToast(decodedDesc, 'error', 7000);
+          return true;
+        }
+        return false;
+      };
+
+      if (hash) {
+        checkParams(hash.replace('#', '?'));
+      }
+      if (search) {
+        checkParams(search);
+      }
+    };
+    checkRecoveryParams();
+
     // Initial session check
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
     });
 
     // Auth listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsResettingPassword(true);
+      }
       await setUser(session?.user ?? null);
     });
 
@@ -261,6 +298,14 @@ export default function App() {
     return localStorage.getItem('flexflow-experience-type') as any;
   });
 
+  // Password Reset Recovery State
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [resetLoading, setResetLoading] = useState(false);
+
   useEffect(() => {
     if (!user) {
       setEmail('');
@@ -268,6 +313,40 @@ export default function App() {
       setAuthError(null);
     }
   }, [user]);
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError(null);
+
+    const minLen = appSettings?.min_password_length || 6;
+    if (newPassword.length < minLen) {
+      setResetError(`La contraseña debe tener al menos ${minLen} caracteres.`);
+      return;
+    }
+
+    if (newPassword !== confirmNewPassword) {
+      setResetError('Las contraseñas no coinciden.');
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: newPassword });
+      if (error) throw error;
+
+      showToast('¡Contraseña restablecida con éxito!', 'success', 5000);
+      setIsResettingPassword(false);
+      setNewPassword('');
+      setConfirmNewPassword('');
+      
+      // Navigate to home or let user continue as logged-in
+    } catch (err: any) {
+      console.error(err);
+      setResetError(err.message || 'Error al actualizar la contraseña. Inténtalo de nuevo.');
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -777,6 +856,99 @@ export default function App() {
               
               <Route path="*" element={<Navigate to={((profile?.role as string) === 'admin' || (profile?.role as string) === 'recepcionista' || (profile?.role as string) === 'coach') ? "/" : "/mobile"} replace />} />
             </Routes>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Modal de Restablecer Contraseña */}
+        <AnimatePresence>
+          {isResettingPassword && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/90 backdrop-blur-md p-4"
+            >
+              <motion.div
+                initial={{ scale: 0.95, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.95, y: 20 }}
+                className="w-full max-w-md bg-zinc-900 border border-zinc-800 p-8 rounded-[2.5rem] shadow-2xl space-y-6"
+              >
+                <div className="text-center space-y-2">
+                  <div className="inline-flex p-4 bg-lime-400 text-black rounded-3xl rotate-12 mb-2">
+                    <KeyRound className="w-8 h-8" />
+                  </div>
+                  <h2 className="text-2xl font-black uppercase text-white italic tracking-tight">
+                    Restablecer Contraseña
+                  </h2>
+                  <p className="text-zinc-500 font-bold uppercase tracking-widest text-[9px]">
+                    Establece tu nueva contraseña de acceso
+                  </p>
+                </div>
+
+                <form onSubmit={handleResetPassword} className="space-y-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">
+                      Nueva Contraseña
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? "text" : "password"}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Mínimo 6 caracteres"
+                        className="w-full bg-zinc-800 border border-zinc-700 text-white px-5 py-4 rounded-2xl focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all text-sm"
+                        required
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-4 top-1/2 -translate-y-1/2 text-white hover:text-lime-400 transition-colors"
+                      >
+                        {showNewPassword ? <EyeOff className="w-5 h-5 text-white" /> : <Eye className="w-5 h-5 text-white" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">
+                      Confirmar Contraseña
+                    </label>
+                    <input
+                      type={showNewPassword ? "text" : "password"}
+                      value={confirmNewPassword}
+                      onChange={(e) => setConfirmNewPassword(e.target.value)}
+                      placeholder="Repite tu contraseña"
+                      className="w-full bg-zinc-800 border border-zinc-700 text-white px-5 py-4 rounded-2xl focus:outline-none focus:ring-2 focus:ring-lime-400 transition-all text-sm"
+                      required
+                    />
+                  </div>
+
+                  {resetError && (
+                    <p className={`text-[10px] font-bold uppercase text-center py-2 rounded-xl border text-red-400 bg-red-400/10 border-red-400/20`}>
+                      {resetError}
+                    </p>
+                  )}
+
+                  <div className="pt-2 flex flex-col gap-2">
+                    <button
+                      type="submit"
+                      disabled={resetLoading}
+                      className="w-full bg-lime-400 text-black font-black py-4 rounded-2xl hover:bg-lime-300 transition-all active:scale-95 text-xs uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {resetLoading ? 'Guardando...' : 'Guardar nueva contraseña'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsResettingPassword(false)}
+                      className="w-full text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white transition-colors py-2"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>

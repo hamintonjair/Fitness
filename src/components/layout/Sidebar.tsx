@@ -26,15 +26,15 @@ interface SidebarProps {
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Tótem de Acceso', href: '/totem', icon: UserCheck, roles: ['admin', 'recepcionista'] },
+  { name: 'Tótem de Acceso', href: '/totem', icon: UserCheck, roles: ['admin', 'recepcionista'], target: '_blank' },
   { name: 'Registro de Accesos', href: '/checkin-logs', icon: ClipboardList, roles: ['admin', 'recepcionista'] },
-  { name: 'Equipo', href: '/users', icon: UserCheck, roles: ['admin', 'recepcionista'] },
+  { name: 'Equipo', href: '/users', icon: UserCheck, roles: ['admin'] },
   { name: 'Clientes', href: '/clients', icon: Users, roles: ['admin', 'recepcionista', 'coach'] },
-  { name: 'Ejercicios', href: '/exercises', icon: Dumbbell, roles: ['recepcionista', 'coach'] },
-  { name: 'Rutinas', href: '/routines', icon: Award, roles: ['recepcionista', 'coach'] },
+  { name: 'Ejercicios', href: '/exercises', icon: Dumbbell, roles: ['coach'] },
+  { name: 'Rutinas', href: '/routines', icon: Award, roles: ['coach'] },
   { name: 'Tienda y Cafetería', href: '/store', icon: Coffee, roles: ['admin', 'recepcionista', 'coach'] },
-  { name: 'Suscripciones', href: '/subscriptions', icon: Award, roles: ['admin', 'recepcionista'] },
-  { name: 'Pagos', href: '/admin-payments', icon: CreditCard, roles: ['admin', 'recepcionista'] },
+  { name: 'Suscripciones', href: '/subscriptions', icon: Award, roles: ['admin'] },
+  { name: 'Pagos', href: '/admin-payments', icon: CreditCard, roles: ['admin'] },
   { name: 'Reportes', href: '/reports', icon: BarChart3, roles: ['admin'] },
   { name: 'Cumpleaños', href: '/birthdays', icon: Cake, roles: ['admin', 'recepcionista', 'coach'] },
 ];
@@ -117,28 +117,54 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
       </div>
       
       <nav className="flex-1 px-4 space-y-1 overflow-y-auto overflow-x-hidden scrollbar-thin scrollbar-thumb-zinc-800">
-        {filteredNavigation.map((item) => (
-          <NavLink
-            key={item.name}
-            to={item.href}
-            className={({ isActive }) => cn(
-              "flex items-center rounded-xl transition-all duration-200",
-              collapsed ? "justify-center p-3" : "gap-3 px-4 py-3 text-sm font-medium",
-              isActive 
-                ? "bg-lime-400 text-black shadow-[0_0_15px_rgba(163,230,53,0.2)]" 
-                : "text-zinc-400 hover:text-white hover:bg-zinc-800"
-            )}
-            title={collapsed ? item.name : undefined}
-          >
-            <item.icon className="w-5 h-5 shrink-0" />
-            <span className={cn(
-              "text-sm font-medium transition-all duration-300 whitespace-nowrap overflow-hidden inline-block",
-              collapsed ? "w-0 opacity-0 ml-0" : "w-auto opacity-100 ml-3"
-            )}>
-              {item.name}
-            </span>
-          </NavLink>
-        ))}
+        {filteredNavigation.map((item) => {
+          const isExternal = item.target === '_blank';
+          if (isExternal) {
+            return (
+              <a
+                key={item.name}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={cn(
+                  "flex items-center rounded-xl transition-all duration-200 text-zinc-400 hover:text-white hover:bg-zinc-800",
+                  collapsed ? "justify-center p-3" : "gap-3 px-4 py-3 text-sm font-medium"
+                )}
+                title={collapsed ? item.name : undefined}
+              >
+                <item.icon className="w-5 h-5 shrink-0" />
+                <span className={cn(
+                  "text-sm font-medium transition-all duration-300 whitespace-nowrap overflow-hidden inline-block",
+                  collapsed ? "w-0 opacity-0 ml-0" : "w-auto opacity-100 ml-3"
+                )}>
+                  {item.name}
+                </span>
+              </a>
+            );
+          }
+          return (
+            <NavLink
+              key={item.name}
+              to={item.href}
+              className={({ isActive }) => cn(
+                "flex items-center rounded-xl transition-all duration-200",
+                collapsed ? "justify-center p-3" : "gap-3 px-4 py-3 text-sm font-medium",
+                isActive 
+                  ? "bg-lime-400 text-black shadow-[0_0_15px_rgba(163,230,53,0.2)]" 
+                  : "text-zinc-400 hover:text-white hover:bg-zinc-800"
+              )}
+              title={collapsed ? item.name : undefined}
+            >
+              <item.icon className="w-5 h-5 shrink-0" />
+              <span className={cn(
+                "text-sm font-medium transition-all duration-300 whitespace-nowrap overflow-hidden inline-block",
+                collapsed ? "w-0 opacity-0 ml-0" : "w-auto opacity-100 ml-3"
+              )}>
+                {item.name}
+              </span>
+            </NavLink>
+          );
+        })}
       </nav>
 
       {(profile?.role === 'admin' || profile?.role === 'coach') && (

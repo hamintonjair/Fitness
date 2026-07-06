@@ -62,7 +62,7 @@ export default function PrivacyPolicy() {
 
           <section className="space-y-4 pt-12 border-t border-zinc-900 text-center">
             <p className="text-[10px] uppercase font-black tracking-[0.2em] text-zinc-600">
-              © 2026 FlexFlow Platforms • Fitness Pro
+              © 2026 Fitness Pro
             </p>
           </section>
         </div>

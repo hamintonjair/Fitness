@@ -389,9 +389,16 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS set_profiles_updated_at ON public.profiles;
 CREATE TRIGGER set_profiles_updated_at BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE PROCEDURE handle_updated_at();
+
+DROP TRIGGER IF EXISTS set_exercises_updated_at ON public.exercises;
 CREATE TRIGGER set_exercises_updated_at BEFORE UPDATE ON public.exercises FOR EACH ROW EXECUTE PROCEDURE handle_updated_at();
+
+DROP TRIGGER IF EXISTS set_routines_updated_at ON public.routines;
 CREATE TRIGGER set_routines_updated_at BEFORE UPDATE ON public.routines FOR EACH ROW EXECUTE PROCEDURE handle_updated_at();
+
+DROP TRIGGER IF EXISTS set_subscriptions_updated_at ON public.subscriptions;
 CREATE TRIGGER set_subscriptions_updated_at BEFORE UPDATE ON public.subscriptions FOR EACH ROW EXECUTE PROCEDURE handle_updated_at();
 
 -- 9. AUTH TRIGGER (ELIMINACIÓN DE EMERGENCIA + RE-CREACIÓN SEGURA)
@@ -412,14 +419,25 @@ DROP FUNCTION IF EXISTS public.handle_new_user() CASCADE;
 
 CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER AS $$
+DECLARE
+  is_first_user BOOLEAN;
 BEGIN
+  -- Verificar si es el primer usuario registrado en la tabla profiles
+  SELECT NOT EXISTS (SELECT 1 FROM public.profiles LIMIT 1) INTO is_first_user;
+
   INSERT INTO public.profiles (id, email, full_name, role, status)
   VALUES (
     NEW.id,
     NEW.email,
-    COALESCE(NEW.raw_user_meta_data->>'full_name', 'Usuario FlexFlow'),
-    CASE WHEN NEW.email = 'admin@ejemplo.com' OR NEW.email = 'hamintonjair@gmail.com' THEN 'admin'::public.user_role ELSE 'user'::public.user_role END,
-    CASE WHEN NEW.email = 'admin@ejemplo.com' OR NEW.email = 'hamintonjair@gmail.com' THEN 'active'::public.user_status ELSE 'pending_approval'::public.user_status END
+    COALESCE(NEW.raw_user_meta_data->>'full_name', 'Usuario Fitness Pro'),
+    CASE 
+      WHEN is_first_user THEN 'admin'::public.user_role 
+      ELSE 'user'::public.user_role 
+    END,
+    CASE 
+      WHEN is_first_user THEN 'active'::public.user_status 
+      ELSE 'pending_approval'::public.user_status 
+    END
   )
   ON CONFLICT (id) DO UPDATE SET
     email = EXCLUDED.email,
@@ -430,6 +448,7 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
@@ -595,3 +614,279 @@ END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
 
+-- Permitir que completed_at sea nulo para indicar entrenamientos en curso
+ALTER TABLE public.workouts ALTER COLUMN completed_at DROP NOT NULL;
+ALTER TABLE public.workouts ALTER COLUMN completed_at SET DEFAULT NULL;
+
+-- Añadir columna created_at si no existe
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='workouts' AND column_name='created_at') THEN
+        ALTER TABLE public.workouts ADD COLUMN created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL;
+    END IF;
+END $$;
+
+-- Asegurar que la política de RLS permita ver y actualizar
+-- La política actual es:
+-- CREATE POLICY "user_manage_workouts" ON public.workouts FOR ALL 
+-- USING (
+--   auth.uid() = user_id 
+--   OR EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = workouts.user_id AND profiles.coach_id = auth.uid()) 
+--   OR is_admin()
+-- )
+-- Esto ya es suficiente para que el coach lo vea.
+
+-- Añadir columna birth_date y phone a profiles para celebrar los cumpleaños.
+-- Ejecuta esto en Supabase SQL Editor si la columna no existe.
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='profiles' AND column_name='birth_date') THEN
+        ALTER TABLE public.profiles ADD COLUMN birth_date DATE;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='profiles' AND column_name='phone') THEN
+        ALTER TABLE public.profiles ADD COLUMN phone TEXT;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='profiles' AND column_name='birthday_greeting') THEN
+        ALTER TABLE public.profiles ADD COLUMN birthday_greeting TEXT;
+    END IF;
+END $$;
+
+-- NUEVA TABLA PARA HISTORIAL DE ARQUEOS (PERSISTENTE EN SERVIDOR)
+CREATE TABLE IF NOT EXISTS public.cash_register_sessions (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  opened_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  opened_by TEXT NOT NULL,
+  opening_balance DECIMAL(10,2) NOT NULL,
+  closed_at TIMESTAMPTZ,
+  cash_inflows DECIMAL(10,2) DEFAULT 0.00,
+  transfer_inflows DECIMAL(10,2) DEFAULT 0.00,
+  expected_balance DECIMAL(10,2) DEFAULT 0.00,
+  actual_balance DECIMAL(10,2) DEFAULT 0.00,
+  difference DECIMAL(10,2) DEFAULT 0.00,
+  notes TEXT,
+  is_open BOOLEAN DEFAULT true,
+  created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- SEGURIDAD RLS
+ALTER TABLE public.cash_register_sessions ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins can manage cash register sessions" ON public.cash_register_sessions;
+CREATE POLICY "Admins can manage cash register sessions" ON public.cash_register_sessions FOR ALL USING (public.is_admin());
+DROP POLICY IF EXISTS "Staff can view cash register sessions" ON public.cash_register_sessions;
+CREATE POLICY "Staff can view cash register sessions" ON public.cash_register_sessions FOR SELECT USING (public.is_staff());
+
+-- ACTUALIZAR TABLA DE VENTAS CON SELLER_ID
+DO $$ 
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sales' AND column_name='seller_id') THEN
+        ALTER TABLE public.sales ADD COLUMN seller_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL;
+    END IF;
+END $$;
+
+-- ACTUALIZAR RLS DE VENTAS
+DROP POLICY IF EXISTS "Users can view own sales" ON public.sales;
+CREATE POLICY "Users can view own sales" ON public.sales FOR SELECT USING (auth.uid() = user_id OR auth.uid() = seller_id OR public.is_admin());
+DROP POLICY IF EXISTS "Staff can insert sales" ON public.sales;
+CREATE POLICY "Staff can insert sales" ON public.sales FOR INSERT WITH CHECK (public.is_staff());
+
+-- PERMISOS DE TABLA PARA ROL AUTENTICADO (Fix 403)
+GRANT ALL ON public.cash_register_sessions TO authenticated;
+GRANT ALL ON public.cash_register_sessions TO service_role;
+GRANT ALL ON public.sales TO authenticated;
+GRANT ALL ON public.sale_items TO authenticated;
+GRANT ALL ON public.check_in_logs TO authenticated;
+GRANT ALL ON public.check_in_logs TO service_role;
+
+-- Permitir eliminación en check_in_logs para usuarios autenticados (Limpieza de Tótem)
+DROP POLICY IF EXISTS "everyone_delete_checkins" ON public.check_in_logs;
+CREATE POLICY "everyone_delete_checkins" ON public.check_in_logs FOR DELETE TO authenticated USING (true);
+
+-- Asegurar unicidad de email en profiles para prevenir duplicidad usuario/cliente (insensible a Mayúsculas)
+DROP INDEX IF EXISTS public.profiles_email_lower_unique_idx;
+CREATE UNIQUE INDEX profiles_email_lower_unique_idx ON public.profiles (LOWER(email));
+
+DO $$ 
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_constraint 
+        WHERE conname = 'profiles_email_key'
+    ) THEN
+        ALTER TABLE public.profiles ADD CONSTRAINT profiles_email_key UNIQUE (email);
+    END IF;
+END $$;
+
+-- Función para verificar si un correo existe (Bypassing RLS)
+CREATE OR REPLACE FUNCTION public.check_email_exists(email_to_check TEXT)
+RETURNS BOOLEAN AS $$
+BEGIN
+    RETURN EXISTS (
+        SELECT 1 FROM public.profiles 
+        WHERE LOWER(email) = LOWER(trim(email_to_check))
+    );
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+GRANT EXECUTE ON FUNCTION public.check_email_exists(TEXT) TO anon, authenticated;
+
+-- =========================================================================
+-- FLEXFLOW - ESQUEMA Y REGISTROS REALES PARA TIENDA / CAFETERÍA
+-- =========================================================================
+-- Instrucciones:
+-- 1. Ve a tu panel de Supabase (https://supabase.com)
+-- 2. Dirígete a la pestaña "SQL Editor" en la barra lateral izquierda
+-- 3. Crea una nueva consulta (New Query)
+-- 4. Copia y pega TODO este archivo y pulsa el botón "Run" (Ejecutar)
+-- 5. ¡Listo! La cafetería/tienda comenzará a operar con registros 100% reales en la nube.
+-- =========================================================================
+
+-- 1. EXTENSIÓN PARA UUIDs (Por si no está cargada)
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- =========================================================================
+-- 2. CREACIÓN DE TABLAS DE LA TIENDA
+-- =========================================================================
+
+-- Tabla de Productos / Inventario
+CREATE TABLE IF NOT EXISTS public.products (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  name TEXT NOT NULL,
+  description TEXT,
+  price DECIMAL(10,2) NOT NULL,
+  stock INTEGER DEFAULT 0 NOT NULL,
+  category TEXT DEFAULT 'Suplementos' NOT NULL, -- 'Bebidas', 'Suplementos', 'Snacks'
+  created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- Tabla de Ventas (Cabecera)
+CREATE TABLE IF NOT EXISTS public.sales (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  user_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL, -- Enlace al Atleta (Null para consumidor ocasional)
+  total_amount DECIMAL(10,2) NOT NULL,
+  payment_status TEXT DEFAULT 'pending' NOT NULL, -- 'paid' (Pago Inmediato), 'pending' (Cargar a Cuenta)
+  payment_method TEXT NOT NULL, -- 'cash', 'transfer', 'tab' (Cuenta / Por cobrar al salir)
+  created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
+  updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
+);
+
+-- Tabla de Detalles de Venta (Detalles de los artículos comprados)
+CREATE TABLE IF NOT EXISTS public.sale_items (
+  id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+  sale_id UUID REFERENCES public.sales(id) ON DELETE CASCADE NOT NULL,
+  product_id UUID REFERENCES public.products(id) ON DELETE SET NULL,
+  quantity INTEGER DEFAULT 1 NOT NULL,
+  unit_price DECIMAL(10,2) NOT NULL,
+  subtotal DECIMAL(10,2) NOT NULL
+);
+
+-- =========================================================================
+-- 3. CONFIGURACIÓN DE SEGURIDAD (Row Level Security - RLS) Y PERMISOS
+-- =========================================================================
+
+-- Habilitar permisos de tablas en PostgreSQL para el API de Supabase
+GRANT ALL ON public.products TO anon, authenticated, service_role;
+GRANT ALL ON public.sales TO anon, authenticated, service_role;
+GRANT ALL ON public.sale_items TO anon, authenticated, service_role;
+
+ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sales ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.sale_items ENABLE ROW LEVEL SECURITY;
+
+-- Limpieza de políticas antiguas para evitar duplicados
+DROP POLICY IF EXISTS "Everyone can view products" ON public.products;
+DROP POLICY IF EXISTS "Admins can manage products" ON public.products;
+DROP POLICY IF EXISTS "Users can view own sales" ON public.sales;
+DROP POLICY IF EXISTS "Admins can manage sales" ON public.sales;
+DROP POLICY IF EXISTS "Users can view own sale items" ON public.sale_items;
+DROP POLICY IF EXISTS "Admins can manage sale items" ON public.sale_items;
+DROP POLICY IF EXISTS "Admins/Staff can manage products" ON public.products;
+
+-- Políticas de Productos
+CREATE POLICY "Everyone can view products" 
+  ON public.products FOR SELECT 
+  USING (true);
+
+CREATE POLICY "Everyone authenticated can manage products" 
+  ON public.products FOR ALL 
+  USING (auth.role() = 'authenticated');
+
+-- Políticas de Ventas
+CREATE POLICY "Everyone authenticated can manage sales" 
+  ON public.sales FOR ALL 
+  USING (auth.role() = 'authenticated' OR auth.uid() = user_id);
+
+-- Políticas de Items de Ventas
+CREATE POLICY "Everyone authenticated can manage sale_items" 
+  ON public.sale_items FOR ALL 
+  USING (auth.role() = 'authenticated');
+
+-- =========================================================================
+-- 4. FUNCIÓN Y RPC PARA AUTO-RESTADO DE STOCK EN COMPRA (SECURITY DEFINER)
+-- =========================================================================
+
+CREATE OR REPLACE FUNCTION public.decrement_product_stock(product_id UUID, qty_to_dec INTEGER)
+RETURNS VOID AS $$
+BEGIN
+  UPDATE public.products
+  SET stock = CASE WHEN stock - qty_to_dec < 0 THEN 0 ELSE stock - qty_to_dec END
+  WHERE id = product_id;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- =========================================================================
+-- 5. POBLAMIENTO INICIAL: REGISTRO DE LOS PRODUCTOS EN EL INVENTARIO ACTUAL
+-- =========================================================================
+
+-- Limpia productos antiguos de prueba si lo deseas (Opcional)
+TRUNCATE TABLE public.sale_items CASCADE;
+TRUNCATE TABLE public.sales CASCADE;
+DELETE FROM public.products;
+
+-- Registra los productos de alta calidad y reales del club deportivo/gimnasio
+INSERT INTO public.products (id, name, description, price, stock, category) VALUES
+('17075e81-d788-4f27-a0bf-8869150ef4ad', 'Gatorade Limón Mandarina', 'Bebida isotónica hidratante 500ml', 5000.00, 45, 'Bebidas'),
+('29b92f94-7140-4284-bfbc-ef50dfdc48fe', 'Agua Mineral Cristal 600ml', 'Agua potable tratada premium, helada', 3000.00, 80, 'Bebidas'),
+('3ea183ef-d0ed-4a3d-a764-ee09bbedc5bb', 'Servicio Proteína Whey', 'Porción individual de proteína de suero aislada mix en shaker', 8000.00, 120, 'Suplementos'),
+('47b19dc3-e69c-48be-88be-9e2c4c3bbde3', 'Servicio Creatina Monohidrato', 'Porción de 5g de creatina micronizada de alta pura solubilidad', 4000.00, 155, 'Suplementos'),
+('5a319f3e-bc5d-4f10-bdd7-2b7e1c8fd8dc', 'Barra Quest Protein', 'Barra proteica baja en carbohidratos, sabor chocolate chips', 12000.00, 30, 'Snacks'),
+('6b219ed2-fc3d-4c3e-a22e-bf7e3ba97ddc', 'Pre-Workout C4 (Porción)', 'Servicio de óxido nítrico, energía extrema y rendimiento muscular', 7000.00, 50, 'Suplementos'),
+('7f119be3-bc1e-4c55-a4ee-cd4ebae3811c', 'Aminoácidos BCAA Blend', 'Porción mixta de aminoácidos ramificados con electrolitos hidratantes', 5000.00, 65, 'Suplementos'),
+('8d019ab4-ea2d-4d44-be1a-de5ebd690ccd', 'Batido Proteico Fit', 'Batido preparado al instante con proteína Whey, leche/agua, avena y banano', 9000.00, 100, 'Snacks');
+
+-- =========================================================================
+-- Verificación final rápida:
+-- SELECT * FROM public.products ORDER BY category, name;
+-- =========================================================================
+
+-- AUTO-PROMOCIÓN DE PERFIL A ADMINISTRADOR PARA EL PROPIETARIO DEL CLUB
+UPDATE public.profiles 
+SET role = 'admin'::public.user_role 
+WHERE email = 'hamintonjair@gmail.com';
+-- SQL commands to setup the database tables and permissions in Supabase.
+-- Copy and paste this entirely into the Supabase SQL Editor and click "RUN".
+
+-- 1. Create the system_settings table to store the global app state
+CREATE TABLE IF NOT EXISTS public.system_settings (
+    key TEXT PRIMARY KEY,
+    value JSONB NOT NULL DEFAULT '{}'::jsonb,
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now())
+);
+
+-- 2. Grant general permissions to standard roles
+GRANT ALL ON TABLE public.system_settings TO anon, authenticated, service_role;
+
+-- 3. Enable Row Level Security (RLS)
+ALTER TABLE public.system_settings ENABLE ROW LEVEL SECURITY;
+
+-- 4. Remove any existing overlapping policies
+DROP POLICY IF EXISTS "Allow all access to system_settings" ON public.system_settings;
+
+-- 5. Create a permissive policy that allows read/write for all users 
+-- (Since this is the settings panel, and we haven't implemented full Auth yet)
+CREATE POLICY "Allow all access to system_settings"
+ON public.system_settings
+FOR ALL
+TO public, anon, authenticated
+USING (true)
+WITH CHECK (true);

@@ -89,7 +89,7 @@ function buildFallbackProfile(
       cachedProfile?.full_name ||
       (user.user_metadata?.full_name as string) ||
       user.email?.split('@')[0] ||
-      'Usuario FlexFlow',
+      'Usuario Fitness Pro',
     role,
     avatar_url: dbProfile?.avatar_url ?? cachedProfile?.avatar_url ?? null,
     goal: dbProfile?.goal ?? cachedProfile?.goal ?? null,
@@ -250,13 +250,20 @@ export const useAuthStore = create<AuthState>()(
       signOut: async () => {
         console.log('🚪 Auth: Iniciando cierre de sesión...');
         
+        const currentProfile = get().profile;
+        const isStaff = currentProfile?.role === 'admin' || currentProfile?.role === 'recepcionista' || currentProfile?.role === 'coach';
+
         // 1. Limpiar estado local de Zustand inmediatamente
         set({ user: null, profile: null, loading: false });
         
         // 2. Limpieza agresiva de Almacenamiento
         try {
           localStorage.removeItem('flexflow-auth-storage');
-          localStorage.removeItem('flexflow-experience-type');
+          if (isStaff) {
+            localStorage.setItem('flexflow-experience-type', 'gimnasio');
+          } else {
+            localStorage.removeItem('flexflow-experience-type');
+          }
           // Eliminar cualquier rastro de Supabase en LocalStorage
           Object.keys(localStorage).forEach(key => {
             if (key.includes('supabase') || key.startsWith('sb-')) {
@@ -277,9 +284,9 @@ export const useAuthStore = create<AuthState>()(
           console.warn('Supabase signout trigger error:', e);
         }
 
-        // 4. Redirección suave para limpiar cualquier estado de React o variables en memoria sin recargar el navegador
-        console.log('🔄 Redirigiendo con pushState de forma instantánea y suave...');
-        window.history.pushState({}, '', '/');
+        // 4. Redirección limpia y recarga total para asegurar que no queden estados residuales en React Router o contexto
+        console.log('🔄 Redirigiendo y recargando página...');
+        window.location.href = '/';
       },
 
       updateProfile: async (updates) => {

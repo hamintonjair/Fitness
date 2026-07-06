@@ -1523,6 +1523,19 @@ export const adminService = {
     if (error) throw error;
   },
 
+  async clearCheckinLogsByDate(dateStr: string) {
+    // Calculamos el inicio y fin del día en hora local
+    const localStart = new Date(`${dateStr}T00:00:00`);
+    const localEnd = new Date(`${dateStr}T23:59:59.999`);
+    const { error } = await supabase
+      .from('check_in_logs')
+      .delete()
+      .gte('created_at', localStart.toISOString())
+      .lte('created_at', localEnd.toISOString());
+    
+    if (error) throw error;
+  },
+
   async getRecentCheckins() {
     try {
       const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();

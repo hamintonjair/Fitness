@@ -186,8 +186,6 @@ export default function TotemCheckin() {
         athleteName: 'Error del sistema',
         errorMessage: 'Ocurrió un error al procesar el ingreso.'
       });
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -245,96 +243,103 @@ export default function TotemCheckin() {
               initial={{ opacity: 0, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.98 }}
-              className="w-full max-w-md bg-zinc-900/45 border border-zinc-900 shadow-2xl rounded-[2.5rem] p-6 md:p-8 space-y-6 md:space-y-8 flex flex-col"
+              className="w-full max-w-4xl bg-zinc-900/45 border border-zinc-900 shadow-2xl rounded-[2.5rem] p-6 md:p-10 flex flex-col md:flex-row gap-8 items-stretch"
             >
-              <div className="text-center space-y-2">
-                <h2 className="text-lg md:text-xl font-black uppercase italic tracking-wide text-zinc-400">
-                  Ingresa tu Identificación
-                </h2>
-                <p className="text-xs text-zinc-500">
-                  Usa el teclado táctil o el teclado físico de la computadora.
-                </p>
-              </div>
-
-              {/* Display Box */}
-              <div className="w-full bg-zinc-950 border border-zinc-800 rounded-3xl p-6 relative flex items-center justify-center min-h-[5.5rem] group font-mono shadow-inner shadow-black/40">
-                <div className="absolute inset-x-0 bottom-1 flex justify-center text-[9px] font-black uppercase tracking-widest text-zinc-500">
-                  {cedula ? `Total dígitos: ${cedula.length}` : 'Esperando lectura...'}
-                </div>
-                {cedula ? (
-                  <span className="text-3xl md:text-4xl font-black text-white tracking-widest select-all">
-                    {cedula}
-                  </span>
-                ) : (
-                  <span className="text-sm md:text-base font-bold text-zinc-600 uppercase tracking-widest animate-pulse">
-                    Escribe tu cédula / celular
-                  </span>
-                )}
-              </div>
-
-              {/* Grid Touch Keyboard */}
-              <div className="grid grid-cols-3 gap-3 md:gap-4 font-mono">
-                {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(num => (
+              {/* Left Column: Keyboard */}
+              <div className="w-full md:w-1/2 order-2 md:order-1 flex flex-col justify-center">
+                <div className="grid grid-cols-3 gap-3 md:gap-4 font-mono">
+                  {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(num => (
+                    <button
+                      key={num}
+                      type="button"
+                      onClick={() => handleKeyPress(num)}
+                      className="py-4 md:py-6 bg-zinc-900 hover:bg-zinc-850 active:bg-zinc-800 border border-zinc-800/60 rounded-2xl flex items-center justify-center text-xl md:text-2xl font-black text-white transition-all duration-150 active:scale-95 shadow-md shadow-black/10 text-center cursor-pointer"
+                    >
+                      {num}
+                    </button>
+                  ))}
+                  
+                  {/* Clear (C) */}
                   <button
-                    key={num}
                     type="button"
-                    onClick={() => handleKeyPress(num)}
-                    className="aspect-video md:aspect-square bg-zinc-900 hover:bg-zinc-850 active:bg-zinc-800 border border-zinc-800/60 rounded-2xl flex items-center justify-center text-xl md:text-2xl font-black text-white transition-colors active:scale-95 shadow-md shadow-black/10 text-center"
+                    onClick={handleClear}
+                    className="py-4 md:py-6 bg-zinc-950 hover:bg-zinc-900 active:bg-zinc-850 border border-red-950 text-red-400 rounded-2xl flex items-center justify-center text-xs font-black uppercase tracking-widest transition-all duration-150 active:scale-95 shadow-md text-center cursor-pointer"
                   >
-                    {num}
+                    Borrar
                   </button>
-                ))}
-                
-                {/* Clear (C) */}
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  className="aspect-video md:aspect-square bg-zinc-950 hover:bg-zinc-900 active:bg-zinc-850 border border-red-950 text-red-400 rounded-2xl flex items-center justify-center text-xs font-black uppercase tracking-widest transition-colors active:scale-95 shadow-md text-center"
-                >
-                  Borrar
-                </button>
 
-                {/* Zero */}
-                <button
-                  type="button"
-                  onClick={() => handleKeyPress('0')}
-                  className="aspect-video md:aspect-square bg-zinc-900 hover:bg-zinc-850 active:bg-zinc-800 border border-zinc-800/60 rounded-2xl flex items-center justify-center text-xl md:text-2xl font-black text-white transition-colors active:scale-95 shadow-md text-center"
-                >
-                  0
-                </button>
+                  {/* Zero */}
+                  <button
+                    type="button"
+                    onClick={() => handleKeyPress('0')}
+                    className="py-4 md:py-6 bg-zinc-900 hover:bg-zinc-850 active:bg-zinc-800 border border-zinc-800/60 rounded-2xl flex items-center justify-center text-xl md:text-2xl font-black text-white transition-all duration-150 active:scale-95 shadow-md text-center cursor-pointer"
+                  >
+                    0
+                  </button>
 
-                {/* Backspace */}
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  className="aspect-video md:aspect-square bg-zinc-955 hover:bg-zinc-900 active:bg-zinc-850 border border-zinc-850 text-zinc-400 rounded-2xl flex items-center justify-center text-lg transition-colors active:scale-95 shadow-md text-center"
-                >
-                  <Delete className="w-6 h-6 mx-auto" />
-                </button>
+                  {/* Backspace */}
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    className="py-4 md:py-6 bg-zinc-955 hover:bg-zinc-900 active:bg-zinc-850 border border-zinc-850 text-zinc-400 rounded-2xl flex items-center justify-center text-lg transition-all duration-150 active:scale-95 shadow-md text-center cursor-pointer"
+                  >
+                    <Delete className="w-6 h-6 mx-auto" />
+                  </button>
+                </div>
               </div>
 
-              {/* Validation Trigger Button */}
-              <button
-                type="button"
-                onClick={handleValidate}
-                disabled={isLoading || !cedula.trim()}
-                className="w-full bg-lime-400 hover:bg-lime-300 disabled:opacity-40 disabled:hover:bg-lime-400 disabled:cursor-not-allowed text-black font-black uppercase text-sm tracking-[0.2em] py-5 rounded-3xl flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 shadow-xl shadow-lime-400/10 text-center select-none cursor-pointer"
-              >
-                {isLoading ? (
+              {/* Right Column: Display, Instructions & Validation */}
+              <div className="w-full md:w-1/2 order-1 md:order-2 flex flex-col justify-between gap-6">
+                <div className="space-y-4 text-center md:text-left">
+                  <h2 className="text-xl md:text-2xl font-black uppercase italic tracking-wide text-zinc-400">
+                    Ingresa tu Identificación
+                  </h2>
+                  <p className="text-xs text-zinc-500">
+                    Usa el teclado táctil o el teclado físico de la computadora.
+                  </p>
+                </div>
+
+                {/* Display Box */}
+                <div className="w-full bg-zinc-950 border border-zinc-800 rounded-3xl p-6 md:p-8 relative flex items-center justify-center min-h-[7rem] md:min-h-[8rem] group font-mono shadow-inner shadow-black/40">
+                  <div className="absolute inset-x-0 bottom-2 flex justify-center text-[9px] font-black uppercase tracking-widest text-zinc-500">
+                    {cedula ? `Total dígitos: ${cedula.length}` : 'Esperando lectura...'}
+                  </div>
+                  {cedula ? (
+                    <span className="text-3xl md:text-4xl font-black text-lime-400 tracking-widest select-all">
+                      {cedula}
+                    </span>
+                  ) : (
+                    <span className="text-sm md:text-base font-bold text-zinc-600 uppercase tracking-widest animate-pulse">
+                      Escribe tu cédula / celular
+                    </span>
+                  )}
+                </div>
+
+                {/* Validation Trigger Button */}
+                <button
+                  type="button"
+                  onClick={handleValidate}
+                  disabled={isLoading || !cedula.trim()}
+                  className="w-full bg-lime-400 hover:bg-lime-300 disabled:opacity-40 disabled:hover:bg-lime-400 disabled:cursor-not-allowed text-black font-black uppercase text-sm tracking-[0.2em] py-5 rounded-3xl flex items-center justify-center gap-2 transition-all duration-200 active:scale-95 shadow-xl shadow-lime-400/10 text-center select-none cursor-pointer"
+                >
                   <span className="flex items-center gap-2 justify-center">
-                    <svg className="animate-spin h-5 w-5 text-black" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-                    </svg>
-                    Validando...
+                    {isLoading ? (
+                      <>
+                        <svg className="animate-spin h-5 w-5 text-black" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                        </svg>
+                        <span>Validando...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Activity className="w-5 h-5" />
+                        <span>Validar Ingreso</span>
+                      </>
+                    )}
                   </span>
-                ) : (
-                  <>
-                    <Activity className="w-5 h-5" />
-                    Validar Ingreso
-                  </>
-                )}
-              </button>
+                </button>
+              </div>
             </motion.div>
           ) : (
             /* Result Modal/View occupies the screen with heavy impact */
@@ -344,7 +349,7 @@ export default function TotemCheckin() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -50, scale: 0.95 }}
               transition={{ type: 'spring', damping: 25, stiffness: 200 }}
-              className={`w-full max-w-2xl border p-8 md:p-12 rounded-[3.5rem] flex flex-col items-center text-center space-y-8 shadow-2xl relative overflow-hidden ${
+              className={`w-full max-w-md border p-6 md:p-8 rounded-[2rem] flex flex-col items-center text-center space-y-4 shadow-2xl relative overflow-hidden ${
                 checkinResult.status === 'success'
                   ? 'bg-zinc-900/90 border-lime-500/40 shadow-lime-500/15'
                   : checkinResult.status === 'expired'
@@ -360,25 +365,25 @@ export default function TotemCheckin() {
               {/* Big Icon Banner */}
               <div className="relative">
                 {checkinResult.status === 'success' && (
-                  <div className="inline-flex p-6 bg-lime-400 text-black rounded-full scale-110 shadow-[0_0_50px_rgba(163,230,53,0.35)]">
-                    <CheckCircle className="w-16 h-16 stroke-[2.5]" />
+                  <div className="inline-flex p-4 bg-lime-400 text-black rounded-full shadow-[0_0_40px_rgba(163,230,53,0.3)]">
+                    <CheckCircle className="w-10 h-10 stroke-[2.5]" />
                   </div>
                 )}
                 {checkinResult.status === 'expired' && (
-                  <div className="inline-flex p-6 bg-amber-400 text-black rounded-full scale-110 shadow-[0_0_50px_rgba(251,191,36,0.35)]">
-                    <Clock className="w-16 h-16 stroke-[2.5]" />
+                  <div className="inline-flex p-4 bg-amber-400 text-black rounded-full shadow-[0_0_40px_rgba(251,191,36,0.3)]">
+                    <Clock className="w-10 h-10 stroke-[2.5]" />
                   </div>
                 )}
                 {checkinResult.status === 'not_found' && (
-                  <div className="inline-flex p-6 bg-red-400 text-black rounded-full scale-110 shadow-[0_0_50px_rgba(248,113,113,0.35)]">
-                    <XCircle className="w-16 h-16 stroke-[2.5]" />
+                  <div className="inline-flex p-4 bg-red-400 text-black rounded-full shadow-[0_0_40px_rgba(248,113,113,0.3)]">
+                    <XCircle className="w-10 h-10 stroke-[2.5]" />
                   </div>
                 )}
               </div>
 
               {/* Status Header */}
-              <div className="space-y-3">
-                <span className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.25em] border inline-block ${
+              <div className="space-y-1.5">
+                <span className={`px-3 py-1 rounded-full text-[9px] font-black uppercase tracking-[0.2em] border inline-block ${
                   checkinResult.status === 'success' 
                     ? 'bg-lime-400/10 text-lime-400 border-lime-400/30' 
                     : checkinResult.status === 'expired'
@@ -392,14 +397,14 @@ export default function TotemCheckin() {
                     : 'ACCESO DENEGADO'}
                 </span>
                 
-                <h3 className="text-3xl md:text-5xl font-black text-white italic uppercase tracking-tight leading-none pt-2">
+                <h3 className="text-2xl md:text-3xl font-black text-white italic uppercase tracking-tight leading-none pt-1">
                   {checkinResult.athleteName}
                 </h3>
               </div>
 
               {/* Athlete Photo Card */}
               {checkinResult.status !== 'not_found' && (
-                <div className="w-32 h-32 rounded-[2rem] border-4 border-zinc-800 bg-zinc-950 overflow-hidden shadow-md flex items-center justify-center">
+                <div className="w-24 h-24 rounded-2xl border-4 border-zinc-800 bg-zinc-950 overflow-hidden shadow-md flex items-center justify-center">
                   {checkinResult.avatarUrl ? (
                     <img
                       src={checkinResult.avatarUrl}
@@ -408,33 +413,33 @@ export default function TotemCheckin() {
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <User className="w-14 h-14 text-zinc-700" />
+                    <User className="w-10 h-10 text-zinc-700" />
                   )}
                 </div>
               )}
 
               {/* Action Message / Subscription End date */}
-              <div className="max-w-md space-y-1">
+              <div className="max-w-md space-y-0.5">
                 {checkinResult.status === 'success' && (
                   <>
-                    <p className="text-emerald-400 text-xl font-black py-1 uppercase tracking-wider">¡DISFRUTA TU ENTRENAMIENTO!</p>
-                    <p className="text-zinc-500 font-bold font-mono text-sm uppercase">
+                    <p className="text-emerald-400 text-base font-black py-0.5 uppercase tracking-wider">¡DISFRUTA TU ENTRENAMIENTO!</p>
+                    <p className="text-zinc-500 font-bold font-mono text-xs uppercase">
                       Membresía Vigente hasta: <strong className="text-zinc-300 font-bold">{checkinResult.expirationDate}</strong>
                     </p>
                   </>
                 )}
                 {checkinResult.status === 'expired' && (
                   <>
-                    <p className="text-amber-400 text-lg font-black uppercase tracking-wider mb-2">Membresía Vencida o Inexistente</p>
-                    <p className="text-sm text-zinc-400 font-medium leading-relaxed">
+                    <p className="text-amber-400 text-sm font-black uppercase tracking-wider mb-1">Membresía Vencida o Inexistente</p>
+                    <p className="text-xs text-zinc-400 font-medium leading-relaxed">
                       {checkinResult.errorMessage || 'Tu plan se encuentra vencido. Pasa al mostrador administrativo para renovar tu suscripción.'}
                     </p>
                   </>
                 )}
                 {checkinResult.status === 'not_found' && (
                   <>
-                    <p className="text-red-400 text-lg font-black uppercase tracking-wider mb-2">Identificación Desconocida</p>
-                    <p className="text-sm text-zinc-400 font-medium leading-relaxed">
+                    <p className="text-red-400 text-sm font-black uppercase tracking-wider mb-1">Identificación Desconocida</p>
+                    <p className="text-xs text-zinc-400 font-medium leading-relaxed">
                       El número ingresado <strong className="text-white font-mono">{cedula}</strong> no coincide con ningún atleta registrado en nuestro club. Solicita tu registro con el administrador o recepcionista.
                     </p>
                   </>
@@ -442,11 +447,11 @@ export default function TotemCheckin() {
               </div>
 
               {/* Action trigger footer */}
-              <div className="pt-6 w-full border-t border-zinc-800 flex flex-col items-center gap-4">
+              <div className="pt-4 w-full border-t border-zinc-800/80 flex flex-col items-center gap-4">
                 <button
                   type="button"
                   onClick={handleReset}
-                  className="px-8 py-3.5 bg-zinc-800 hover:bg-zinc-750 text-white font-black uppercase text-xs tracking-widest rounded-2xl transition-all cursor-pointer select-none"
+                  className="px-6 py-2.5 bg-zinc-800 hover:bg-zinc-750 text-white font-black uppercase text-xs tracking-widest rounded-2xl transition-all cursor-pointer select-none"
                 >
                   Entendido / Volver al Teclado
                 </button>

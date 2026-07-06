@@ -325,8 +325,8 @@ export function Profile() {
           <div className="space-y-1">
             <p className="text-[10px] font-black uppercase tracking-widest text-black/40">Suscripción Actual</p>
             <h3 className="text-xl font-black text-black italic uppercase tracking-tight">
-              {subscription?.plan_type === 'yearly' ? 'FlexFlow Anual' : 
-               subscription?.plan_type === 'hourly' ? 'Membresía por Horas' : 'FlexFlow Pro'}
+              {subscription?.plan_type === 'yearly' ? 'Fitness Pro Anual' : 
+               subscription?.plan_type === 'hourly' ? 'Membresía por Horas' : 'Fitness Pro'}
             </h3>
           </div>
           <div className="px-3 py-1 bg-black text-white text-[9px] font-black uppercase tracking-[0.2em] rounded-full">

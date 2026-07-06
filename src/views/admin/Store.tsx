@@ -473,7 +473,7 @@ export function Store() {
 
           <div style="text-align: center; margin-top: 25px; border-top: 1px dashed #000; padding-top: 12px; font-size: 10pt;">
             <p style="font-weight: 900; margin: 2px 0; text-transform: uppercase;">¡Gracias por tu compra!</p>
-            <p style="margin: 4px 0 0 0; font-style: italic; font-size: 8pt; opacity: 0.7;">FlexFlow - Potenciando tu Rendimiento de Campeones</p>
+            <p style="margin: 4px 0 0 0; font-style: italic; font-size: 8pt; opacity: 0.7;">Fitness Pro - Potenciando tu Rendimiento de Campeones</p>
           </div>
         </body>
       </html>
@@ -628,7 +628,7 @@ export function Store() {
       
       const clientProfile = clients.find(c => c.id === userId) || {
         id: userId,
-        full_name: sale.profiles?.full_name || 'Atleta FlexFlow',
+        full_name: sale.profiles?.full_name || 'Atleta Fitness Pro',
         email: sale.profiles?.email || 'Sin Correo',
         avatar_url: sale.profiles?.avatar_url
       };
@@ -1249,7 +1249,7 @@ export function Store() {
                               )}
                             </div>
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-white truncate">{selectedClient.full_name || 'Atleta FlexFlow'}</p>
+                              <p className="text-xs font-bold text-white truncate">{selectedClient.full_name || 'Atleta Fitness Pro'}</p>
                               <p className="text-[9px] font-medium text-zinc-550 truncate">{selectedClient.email || 'Sin Correo'}</p>
                             </div>
                           </div>
@@ -1969,7 +1969,8 @@ export function Store() {
               </div>
 
               {/* SECTION 2: PAST ARQUEOS LOG */}
-              <div className="bg-zinc-900 border border-zinc-800 rounded-[2rem] p-6 space-y-4">
+              {profile?.role !== 'recepcionista' && (
+                <div className="bg-zinc-900 border border-zinc-800 rounded-[2rem] p-6 space-y-4">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div>
                     <h4 className="text-sm font-black text-white italic uppercase tracking-wider">Historial de Cierres de Caja (Auditoría)</h4>
@@ -2180,6 +2181,7 @@ export function Store() {
                 </div>
                 )}
               </div>
+              )}
             </motion.div>
           )}
 
