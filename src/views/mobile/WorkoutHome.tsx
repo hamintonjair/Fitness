@@ -278,7 +278,7 @@ export function WorkoutHome() {
                 </div>
               )}
               <div>
-                <h2 className="text-sm font-black text-white italic uppercase tracking-tight">{settings?.gym_name || 'FLEXFLOW PRO'}</h2>
+                <h2 className="text-sm font-black text-white italic uppercase tracking-tight">{settings?.gym_name || 'MONSTER PRO'}</h2>
                 <p className="text-[8px] text-zinc-300 font-extrabold uppercase tracking-widest">{settings?.welcome_message || 'Tu templo de entrenamiento digital'}</p>
               </div>
             </div>

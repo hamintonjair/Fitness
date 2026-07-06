@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.haminton.fitnesspro',
-  appName: 'Fitness Pro',
+  appId: 'com.haminton.monster',
+  appName: 'Monster',
   webDir: 'dist',
   server: {
     androidScheme: 'https'

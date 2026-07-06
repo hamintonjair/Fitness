@@ -415,7 +415,7 @@ export function Settings() {
                         value={config.gym_name}
                         onChange={(e) => setConfig({...config, gym_name: e.target.value.toUpperCase()})}
                         className="w-full bg-zinc-950 border border-zinc-800 text-white px-5 py-4 rounded-xl outline-none focus:border-lime-400 transition-all font-bold text-sm"
-                        placeholder="E.G. FLEXFLOW GYM"
+                        placeholder="E.G. MONSTER GYM"
                       />
                     </div>
 

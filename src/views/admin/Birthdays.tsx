@@ -59,7 +59,7 @@ export function Birthdays() {
   const presetMessages = [
     "¡Feliz Cumpleaños! Te deseamos un excelente día lleno de energía, salud y metas cumplidas. ¡Gracias por ser parte de nuestra familia! 🎉🎂",
     "¡Muchas felicidades en tu día! Que este nuevo año de vida venga lleno de fuerza, récords personales y mucho éxito. ¡A entrenar duro hoy! 💪🔥",
-    "¡Feliz Cumpleaños de parte de todo el equipo de Fitness Pro! Esperamos que pases un día extraordinario. Nos vemos pronto en el box. 🧁🎈"
+    "¡Feliz Cumpleaños de parte de todo el equipo de Monster! Esperamos que pases un día extraordinario. Nos vemos pronto en el box. 🧁🎈"
   ];
 
   useEffect(() => {
@@ -185,7 +185,7 @@ export function Birthdays() {
     birthdayService.sendGreeting(
       selectedProfile.id,
       customMessage,
-      loggedProfile?.full_name || 'Admin de Fitness Pro'
+      loggedProfile?.full_name || 'Admin de Monster'
     );
     toast('¡Mensaje enviado al usuario dentro de la aplicación!', 'success');
     setIsAppGreetingOpen(false);

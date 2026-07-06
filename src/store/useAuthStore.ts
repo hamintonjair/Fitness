@@ -89,7 +89,7 @@ function buildFallbackProfile(
       cachedProfile?.full_name ||
       (user.user_metadata?.full_name as string) ||
       user.email?.split('@')[0] ||
-      'Usuario Fitness Pro',
+      'Usuario Monster',
     role,
     avatar_url: dbProfile?.avatar_url ?? cachedProfile?.avatar_url ?? null,
     goal: dbProfile?.goal ?? cachedProfile?.goal ?? null,

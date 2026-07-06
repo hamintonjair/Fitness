@@ -223,7 +223,7 @@ export default function TotemCheckin() {
           </div>
           <div>
             <h1 className="text-xl md:text-2xl font-black uppercase italic tracking-tight text-white leading-tight">
-              {gymSettings?.gym_name || 'FLEXFLOW PRO'}
+              {gymSettings?.gym_name || 'MONSTER PRO'}
             </h1>
             <p className="text-[10px] md:text-xs font-black uppercase tracking-[0.2em] text-zinc-500">
               Terminal de Control de Acceso
@@ -463,7 +463,7 @@ export default function TotemCheckin() {
 
       {/* Decorative footer */}
       <footer className="p-6 text-center text-[10px] text-zinc-600 font-mono font-bold uppercase tracking-widest">
-        FLEXFLOW TERMINAL SYSTEMS • © {new Date().getFullYear()} • CONTROL SEGURO DE ACCESO
+        MONSTER TERMINAL SYSTEMS • © {new Date().getFullYear()} • CONTROL SEGURO DE ACCESO
       </footer>
     </div>
   );

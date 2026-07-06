@@ -29,7 +29,7 @@ export default function PrivacyPolicy() {
           <section className="space-y-4">
             <h2 className="text-xl font-bold text-white uppercase italic tracking-tight">1. Recopilación de Datos</h2>
             <p>
-              Fitness Pro recopila información necesaria para el funcionamiento de la aplicación, incluyendo nombre, correo electrónico y datos antropométricos opcionales para la gestión de salud física.
+              Monster recopila información necesaria para el funcionamiento de la aplicación, incluyendo nombre, correo electrónico y datos antropométricos opcionales para la gestión de salud física.
             </p>
           </section>
 
@@ -62,7 +62,7 @@ export default function PrivacyPolicy() {
 
           <section className="space-y-4 pt-12 border-t border-zinc-900 text-center">
             <p className="text-[10px] uppercase font-black tracking-[0.2em] text-zinc-600">
-              © 2026 Fitness Pro
+              © 2026 Monster
             </p>
           </section>
         </div>

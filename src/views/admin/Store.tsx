@@ -360,7 +360,7 @@ export function Store() {
     const logoHtml = settings?.logo_url 
       ? `<img src="${settings.logo_url}" alt="Logo" style="max-width: 80px; max-height: 80px; display: block; margin: 0 auto 5px auto; border-radius: 12px;" />` 
       : '';
-    const gymName = settings?.gym_name || 'FLEXFLOW CLUB';
+    const gymName = settings?.gym_name || 'MONSTER CLUB';
     const taxIdHtml = settings?.tax_id ? `<p style="margin: 2px 0;">NIT: ${settings.tax_id}</p>` : '';
     const phoneHtml = settings?.contact_phone ? `<p style="margin: 2px 0;">Tel: ${settings.contact_phone}</p>` : '';
     const addressHtml = settings?.address ? `<p style="margin: 2px 0;">${settings.address}</p>` : '';
@@ -473,7 +473,7 @@ export function Store() {
 
           <div style="text-align: center; margin-top: 25px; border-top: 1px dashed #000; padding-top: 12px; font-size: 10pt;">
             <p style="font-weight: 900; margin: 2px 0; text-transform: uppercase;">¡Gracias por tu compra!</p>
-            <p style="margin: 4px 0 0 0; font-style: italic; font-size: 8pt; opacity: 0.7;">Fitness Pro - Potenciando tu Rendimiento de Campeones</p>
+            <p style="margin: 4px 0 0 0; font-style: italic; font-size: 8pt; opacity: 0.7;">Monster - Potenciando tu Rendimiento de Campeones</p>
           </div>
         </body>
       </html>
@@ -628,7 +628,7 @@ export function Store() {
       
       const clientProfile = clients.find(c => c.id === userId) || {
         id: userId,
-        full_name: sale.profiles?.full_name || 'Atleta Fitness Pro',
+        full_name: sale.profiles?.full_name || 'Atleta Monster',
         email: sale.profiles?.email || 'Sin Correo',
         avatar_url: sale.profiles?.avatar_url
       };
@@ -1249,7 +1249,7 @@ export function Store() {
                               )}
                             </div>
                             <div className="min-w-0">
-                              <p className="text-xs font-bold text-white truncate">{selectedClient.full_name || 'Atleta Fitness Pro'}</p>
+                              <p className="text-xs font-bold text-white truncate">{selectedClient.full_name || 'Atleta Monster'}</p>
                               <p className="text-[9px] font-medium text-zinc-550 truncate">{selectedClient.email || 'Sin Correo'}</p>
                             </div>
                           </div>
@@ -2778,7 +2778,7 @@ export function Store() {
                 )}
                 <div>
                   <h3 className="text-lg font-black text-white italic uppercase tracking-tighter">Comprobante de Consumo</h3>
-                  <p className="text-zinc-500 text-[9px] font-bold uppercase tracking-widest font-mono mt-0.5">{settings?.gym_name || 'FLEXFLOW PRO'} - RECEPCIÓN</p>
+                  <p className="text-zinc-500 text-[9px] font-bold uppercase tracking-widest font-mono mt-0.5">{settings?.gym_name || 'MONSTER PRO'} - RECEPCIÓN</p>
                   <div className="text-zinc-650 text-[10px] font-mono mt-1.5 space-y-0.5">
                     {settings?.tax_id && <p>NIT: {settings.tax_id}</p>}
                     {settings?.contact_phone && <p>Tel: {settings.contact_phone}</p>}
@@ -2999,7 +2999,7 @@ export function Store() {
                             const logoHtml = settings?.logo_url 
                               ? `<img src="${settings.logo_url}" alt="Logo" style="max-width: 100px; max-height: 100px; display: block; filter: grayscale(100%);" />` 
                               : '';
-                            const gymName = settings?.gym_name || 'FLEXFLOW CLUB';
+                            const gymName = settings?.gym_name || 'MONSTER CLUB';
                             const taxId = settings?.tax_id ? `NIT: ${settings.tax_id}` : '';
                             const phone = settings?.contact_phone ? `Tel: ${settings.contact_phone}` : '';
                             const address = settings?.address ? settings.address : '';

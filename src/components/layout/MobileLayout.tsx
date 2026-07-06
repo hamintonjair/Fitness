@@ -221,7 +221,7 @@ export function MobileLayout() {
                   >
                     <Bell className="w-3.5 h-3.5 text-black" />
                   </div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">Fitness Pro</span>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-zinc-400">Monster</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-[9px] font-bold text-zinc-500 uppercase">ahora</span>

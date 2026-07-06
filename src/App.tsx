@@ -20,7 +20,7 @@ function LoadingScreen({ logoUrl }: { logoUrl?: string }) {
         transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
       >
         {logoUrl ? (
-          <img src={logoUrl} alt="Loading..." className="h-16 object-contain" />
+          <img src={logoUrl} alt="Loading..." className="h-16 rounded-xl object-contain" />
         ) : (
           <Dumbbell className="h-12 w-12 text-lime-400" />
         )}
@@ -489,7 +489,7 @@ export default function App() {
                       <Dumbbell className="w-8 h-8 text-lime-400" />
                     </div>
                     <h1 className="text-4xl md:text-5xl font-black italic uppercase tracking-tighter text-white">
-                      BIENVENIDO A <span className="text-lime-400">FLEXFLOW</span>
+                      BIENVENIDO A <span className="text-lime-400">MONSTER</span>
                     </h1>
                     <p className="text-zinc-500 font-bold uppercase tracking-widest text-[10px] max-w-lg mx-auto leading-relaxed">
                       Selecciona tu modalidad de entrenamiento para comenzar a gestionar tu salud física.
@@ -563,7 +563,7 @@ export default function App() {
 
                   {/* Small footer citation */}
                   <p className="text-[9px] text-zinc-600 font-extrabold uppercase tracking-widest pt-6 font-mono">
-                    FLEXFLOW PLATFORMS • RED DE SALUD INTELIGENTE
+                    MONSTER PLATFORMS • RED DE SALUD INTELIGENTE
                   </p>
                 </div>
               </motion.div>
@@ -596,7 +596,7 @@ export default function App() {
                       <div className="text-center space-y-3">
                         {experienceType === 'gimnasio' && appSettings?.logo_url ? (
                           <div className="flex justify-center mb-6">
-                             <img src={appSettings.logo_url} alt="Gym Logo" className="h-20 object-contain drop-shadow-[0_10px_30px_rgba(0,0,0,0.5)]" />
+                             <img src={appSettings.logo_url} alt="Gym Logo" className="h-20 rounded-2xl object-contain drop-shadow-[0_10px_30px_rgba(0,0,0,0.5)]" />
                           </div>
                         ) : (
                           <div className="inline-flex p-5 bg-lime-400 text-black rounded-3xl rotate-12 shadow-[0_10px_30px_rgba(163,230,53,0.3)]">
@@ -604,7 +604,7 @@ export default function App() {
                           </div>
                         )}
                         <h1 className="text-3xl font-black tracking-tight text-white italic pt-4">
-                          {experienceType === 'particular' ? 'FLEXFLOW PERSONAL' : (appSettings?.gym_name || 'FLEXFLOW PRO')}
+                          {experienceType === 'particular' ? 'MONSTER PERSONAL' : (appSettings?.gym_name || 'MONSTER PRO')}
                         </h1>
                         <p className="text-zinc-500 font-bold uppercase tracking-widest text-[9px]">
                           {experienceType === 'particular' ? 'Tu gestor personal de entrenamiento autónomo' : 'Sistema Integral de Entrenamiento SaaS'}
