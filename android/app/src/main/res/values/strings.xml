@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Fitness Pro</string>
-    <string name="title_activity_main">Fitness Pro</string>
+    <string name="app_name">Monster</string>
+    <string name="title_activity_main">Monster</string>
     <string name="package_name">com.fitnessapp.app</string>
     <string name="custom_url_scheme">com.fitnessapp.app</string>
 </resources>

@@ -1,4 +1,4 @@
-# Fitness Pro - SaaS Fitness Ecosystem
+# Monster - SaaS Fitness Ecosystem
 
 FlexFlow es una plataforma SaaS moderna, de alto rendimiento y arquitectura full-stack, diseñada para la gestión integral de centros de entrenamiento, entrenadores y atletas. Ofrece un panel de control avanzado para administradores y una aplicación web altamente interactiva (Mobile-first PWA) para que los atletas realicen un seguimiento pormenorizado de su rendimiento.
 

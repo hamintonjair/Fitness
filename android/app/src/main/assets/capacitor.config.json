@@ -1,6 +1,6 @@
 {
 	"appId": "com.fitnessapp.app",
-	"appName": "Fitness Pro",
+	"appName": "Monster",
 	"webDir": "dist",
 	"server": {
 		"androidScheme": "https"

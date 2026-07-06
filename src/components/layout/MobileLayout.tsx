@@ -62,6 +62,7 @@ export function MobileLayout() {
     if (profile && (profile.role === 'user' || !profile.role)) {
       const isFullNamePlaceholder = !profile.full_name || 
         profile.full_name === 'Atleta' || 
+        profile.full_name === 'Usuario Monster' || 
         profile.full_name === 'Usuario Fitness Pro' || 
         (profile.email && profile.full_name === profile.email.split('@')[0]);
 
@@ -78,6 +79,7 @@ export function MobileLayout() {
 
   const isFullNamePlaceholder = !profile?.full_name || 
     profile?.full_name === 'Atleta' || 
+    profile?.full_name === 'Usuario Monster' || 
     profile?.full_name === 'Usuario Fitness Pro' || 
     (profile?.email && profile?.full_name === profile?.email.split('@')[0]);
 
