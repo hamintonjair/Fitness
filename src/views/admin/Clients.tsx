@@ -32,6 +32,7 @@ export function Clients() {
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer'>('cash');
   const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [hourlyHours, setHourlyHours] = useState<string>('1');
+  const [subscriptionStartDate, setSubscriptionStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
 
   const [newClient, setNewClient] = useState({
     email: '',
@@ -95,6 +96,7 @@ export function Clients() {
       setSubscriptionPlan('monthly');
       setPaymentMethod('cash');
       setPaymentAmount('15');
+      setSubscriptionStartDate(new Date().toISOString().split('T')[0]);
       setIsSubscriptionModalOpen(true);
       return;
     }
@@ -118,6 +120,14 @@ export function Clients() {
 
     setUpdatingId(selectedClientForSubscription.id);
     try {
+      // Verificar si la caja registradora está abierta
+      const openSession = await adminService.getCurrentOpenSession();
+      if (!openSession) {
+        toast('Por favor, abre la caja registradora en el módulo de Arqueo (Tienda) antes de activar o renovar membresías.', 'error');
+        setUpdatingId(null);
+        return;
+      }
+
       const durationValue = subscriptionPlan === 'yearly' ? 12 : 
                            subscriptionPlan === 'hourly' ? Number(hourlyHours) : 1;
       const durationUnit = subscriptionPlan === 'hourly' ? 'hours' : 'months';
@@ -129,11 +139,11 @@ export function Clients() {
       let subscription;
       if (hasActiveSubscription) {
         // Renovación/ampliación - extender desde el vencimiento actual
-        const result = await adminService.renewSubscription(selectedClientForSubscription.id, durationValue, true, amount, paymentMethod, durationUnit);
+        const result = await adminService.renewSubscription(selectedClientForSubscription.id, durationValue, true, amount, paymentMethod, durationUnit, subscriptionStartDate);
         subscription = result.subscription;
       } else {
         // Activación nueva
-        subscription = await adminService.updateSubscription(selectedClientForSubscription.id, 'active', durationValue, amount, paymentMethod, durationUnit);
+        subscription = await adminService.updateSubscription(selectedClientForSubscription.id, 'active', durationValue, amount, paymentMethod, durationUnit, subscriptionStartDate);
       }
       
       // Crear registro de pago
@@ -150,6 +160,7 @@ export function Clients() {
       setPaymentMethod('cash');
       setPaymentAmount('15');
       setHourlyHours('1');
+      setSubscriptionStartDate(new Date().toISOString().split('T')[0]);
     } catch (error: any) {
       console.error('Error activating subscription:', error);
       toast(error.message || 'Error al activar la suscripción', 'error');
@@ -1311,6 +1322,16 @@ export function Clients() {
                     </div>
                   </div>
 
+                   <div>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1 block mb-2">Fecha de Inicio / Pago</label>
+                    <input
+                      type="date"
+                      value={subscriptionStartDate}
+                      onChange={(e) => setSubscriptionStartDate(e.target.value)}
+                      className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-3 text-white font-bold text-base focus:outline-none focus:border-lime-400 transition-all [color-scheme:dark]"
+                    />
+                  </div>
+
                   <div>
                     <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1 block mb-2">Monto a Pagar (COP)</label>
                     <input
@@ -1343,6 +1364,7 @@ export function Clients() {
                       setPaymentMethod('cash');
                       setPaymentAmount('15');
                       setHourlyHours('1');
+                      setSubscriptionStartDate(new Date().toISOString().split('T')[0]);
                     }}
                     className="flex-1 bg-zinc-800 text-white py-3.5 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-700 transition-all active:scale-95 border border-zinc-700"
                   >

@@ -77,10 +77,10 @@ export const adminService = {
     return data;
   },
 
-  async updateSubscription(userId: string, status: 'active' | 'expired' | 'cancelled', durationValue: number = 1, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months') {
+  async updateSubscription(userId: string, status: 'active' | 'expired' | 'cancelled', durationValue: number = 1, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months', customStartDate?: string) {
     // Usar directamente upsert para evitar error de RPC temporalmente
-    const startDate = new Date();
-    const endDate = new Date();
+    const startDate = customStartDate ? new Date(customStartDate) : new Date();
+    const endDate = customStartDate ? new Date(customStartDate) : new Date();
     
     if (durationUnit === 'months') {
       endDate.setMonth(endDate.getMonth() + durationValue);
@@ -137,7 +137,7 @@ export const adminService = {
     return data;
   },
 
-  async renewSubscription(userId: string, durationValue: number = 1, extendFromCurrent: boolean = true, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months') {
+  async renewSubscription(userId: string, durationValue: number = 1, extendFromCurrent: boolean = true, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months', customStartDate?: string) {
     // Obtener suscripción actual
     const { data: currentSub, error: subError } = await withTimeout(
       supabase
@@ -151,8 +151,8 @@ export const adminService = {
 
     if (subError && subError.code !== 'PGRST116') throw subError; // PGRST116 = not found
 
-    let startDate = new Date();
-    let endDate = new Date();
+    let startDate = customStartDate ? new Date(customStartDate) : new Date();
+    let endDate = customStartDate ? new Date(customStartDate) : new Date();
     
     if (durationUnit === 'months') {
       endDate.setMonth(endDate.getMonth() + durationValue);
@@ -161,7 +161,8 @@ export const adminService = {
     }
 
     // Si existe suscripción y se debe extender desde el vencimiento actual
-    if (currentSub && extendFromCurrent && currentSub.current_period_end) {
+    // SOLO si no se especificó una fecha de inicio personalizada
+    if (!customStartDate && currentSub && extendFromCurrent && currentSub.current_period_end) {
       const currentEndDate = new Date(currentSub.current_period_end);
       // Si el vencimiento es futuro, extender desde esa fecha
       if (currentEndDate > new Date()) {
@@ -177,22 +178,24 @@ export const adminService = {
 
     const planType = durationUnit === 'hours' ? 'hourly' : (durationValue === 12 ? 'yearly' : 'monthly');
 
-    // Usar RPC o fallback directo
-    const { data: rpcData, error: rpcError } = await withTimeout(
-      supabase.rpc('admin_update_subscription', {
-        target_id: userId,
-        status: 'active',
-        plan_type: planType,
-        months: durationValue,
-        amount_paid: amountPaid ?? 0,
-        payment_method: paymentMethod ?? 'cash'
-      }),
-      8000,
-      'ejecutar RPC actualizar suscripción'
-    );
+    // SOLO intentar RPC si no hay customStartDate
+    if (!customStartDate) {
+      const { data: rpcData, error: rpcError } = await withTimeout(
+        supabase.rpc('admin_update_subscription', {
+          target_id: userId,
+          status: 'active',
+          plan_type: planType,
+          months: durationValue,
+          amount_paid: amountPaid ?? 0,
+          payment_method: paymentMethod ?? 'cash'
+        }),
+        8000,
+        'ejecutar RPC actualizar suscripción'
+      );
 
-    if (!rpcError && rpcData) {
-      return { subscription: rpcData, startDate, endDate };
+      if (!rpcError && rpcData) {
+        return { subscription: rpcData, startDate, endDate };
+      }
     }
 
     // Fallback directo
