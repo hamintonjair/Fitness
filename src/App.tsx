@@ -747,7 +747,9 @@ export default function App() {
                             <span className="text-xs font-black text-white italic tracking-tighter">APKPURE</span>
                           </a>
                           <a 
-                            href="https://apkpure.com/p/com.haminton.fitnesspro" 
+                            href="https://drive.google.com/drive/folders/14wsw38TSpimH8rGvZFuDwk3UK0pDF881?usp=sharing" 
+                            target="_blank" 
+                            rel="noopener noreferrer"
                             className="flex-1 bg-lime-400/10 border border-lime-400/20 p-3 rounded-2xl flex flex-col items-center gap-1 hover:bg-lime-400/20 transition-all active:scale-95 group"
                           >
                             <span className="text-[9px] font-black text-lime-400 uppercase tracking-widest">Descarga</span>
