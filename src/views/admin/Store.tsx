@@ -810,8 +810,16 @@ export function Store() {
 
   const storeStats = getStoreStatsSummary();
 
-  const calculatePortions = (preset: string, type: string) => {
-    if (!preset || preset === 'custom') return productForm.stock;
+  const calculatePortions = (preset: string, type: string, customWeight?: string) => {
+    if (!preset) return productForm.stock;
+    
+    if (preset === 'custom') {
+      const weightStr = customWeight !== undefined ? customWeight : productForm.weight_lb;
+      const weight = parseFloat(weightStr);
+      if (isNaN(weight) || weight <= 0) return productForm.stock;
+      const factor = type === 'proteina' ? 15 : 90;
+      return Math.round(weight * factor).toString();
+    }
     
     // servings per preset (standard approximation)
     const data: { [key: string]: { proteina: number, creatina_pre: number } } = {
@@ -2554,7 +2562,7 @@ export function Store() {
                                 ...productForm, 
                                 presentation_preset: preset,
                                 stock: calcStock,
-                                weight_lb: preset.includes('lb') ? preset.replace('lb', '') : ''
+                                weight_lb: preset.includes('lb') ? preset.replace('lb', '') : (preset === 'custom' ? productForm.weight_lb : '')
                               });
                             }}
                             className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
@@ -2574,7 +2582,38 @@ export function Store() {
                         </div>
                       </div>
 
-                      {productForm.presentation_preset && productForm.presentation_preset !== 'custom' && (
+                      {productForm.presentation_preset === 'custom' && (
+                        <div className="space-y-1.5">
+                          <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">
+                            Peso / Cantidad Personalizada (LB) *
+                          </label>
+                          <div className="relative">
+                            <input
+                              required
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              placeholder="Ej: 3.8"
+                              value={productForm.weight_lb}
+                              onChange={(e) => {
+                                const customW = e.target.value;
+                                const calcStock = calculatePortions('custom', productForm.supplement_type, customW);
+                                setProductForm({
+                                  ...productForm,
+                                  weight_lb: customW,
+                                  stock: calcStock
+                                });
+                              }}
+                              className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs pr-12"
+                            />
+                            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-zinc-500 uppercase tracking-widest">
+                              LB
+                            </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {productForm.presentation_preset && (productForm.presentation_preset !== 'custom' || parseFloat(productForm.weight_lb) > 0) && (
                         <div className="bg-zinc-950/80 p-3.5 rounded-2xl border border-lime-400/10 flex items-center justify-center gap-4">
                           <div className="text-center">
                             <p className="text-[8px] font-black uppercase tracking-widest text-zinc-500">Stock Sugerido</p>
