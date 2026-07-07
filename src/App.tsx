@@ -294,6 +294,7 @@ export default function App() {
   const [forgotPassword, setForgotPassword] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [showIosInstructions, setShowIosInstructions] = useState(false);
+  const [showApkNews, setShowApkNews] = useState(false);
   const [experienceType, setExperienceType] = useState<'particular' | 'gimnasio' | null>(() => {
     return localStorage.getItem('flexflow-experience-type') as any;
   });
@@ -790,6 +791,62 @@ export default function App() {
                                 
                                 <div className="text-[9px] text-zinc-600 text-center uppercase tracking-wide border-t border-zinc-800/80 pt-2 font-bold leading-relaxed">
                                   Esto creará un acceso directo en tu pantalla que funciona como App Nativa.
+                                </div>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowApkNews(!showApkNews);
+                            try { Haptics.impact({ style: ImpactStyle.Light }); } catch (e) {}
+                          }}
+                          className="text-[10px] text-zinc-500 hover:text-lime-400 font-black uppercase tracking-widest text-center mt-2 flex items-center justify-center gap-1.5 transition-colors w-full"
+                        >
+                          <span>🔥 Ver Novedades de la App Móvil</span>
+                          {showApkNews ? <ChevronUp className="w-3.5 h-3.5 text-lime-400 animate-pulse" /> : <ChevronDown className="w-3.5 h-3.5 text-lime-400" />}
+                        </button>
+
+                        <AnimatePresence>
+                          {showApkNews && (
+                            <motion.div 
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: "auto" }}
+                              exit={{ opacity: 0, height: 0 }}
+                              className="overflow-hidden"
+                            >
+                              <div className="bg-zinc-950/50 p-4 rounded-2xl border border-zinc-800/80 space-y-3 mt-1.5 text-left">
+                                <p className="font-black text-lime-400 text-center uppercase tracking-widest text-[9px] italic flex items-center justify-center gap-1">
+                                  ⚡ Novedades de la Versión 1.2.0 (APKPURE & Directa)
+                                </p>
+                                
+                                <ul className="space-y-2 text-zinc-400 text-[10px] font-medium">
+                                  <li className="flex gap-2">
+                                    <span className="text-lime-400 font-black">•</span>
+                                    <span><strong className="text-zinc-200">Sincronización en Tiempo Real:</strong> Tus rutinas, asistencias, pagos y consumos se sincronizan al instante en segundo plano.</span>
+                                  </li>
+                                  <li className="flex gap-2">
+                                    <span className="text-lime-400 font-black">•</span>
+                                    <span><strong className="text-zinc-200">Módulo de Cafetería & Tienda:</strong> Compra suplementos, bebidas y snacks directamente desde la app móvil. Puedes revisar tu historial de compras y deudas de forma instantánea.</span>
+                                  </li>
+                                  <li className="flex gap-2">
+                                    <span className="text-lime-400 font-black">•</span>
+                                    <span><strong className="text-zinc-200">Entrenador Virtual & Cronómetro:</strong> Ejecuta rutinas asignadas, marca series completadas y utiliza el temporizador integrado para optimizar tus descansos.</span>
+                                  </li>
+                                  <li className="flex gap-2">
+                                    <span className="text-lime-400 font-black">•</span>
+                                    <span><strong className="text-zinc-200">Seguimiento de Membresía:</strong> Consulta los días restantes de tu plan, fecha de corte y recibe avisos antes de que expire.</span>
+                                  </li>
+                                  <li className="flex gap-2">
+                                    <span className="text-lime-400 font-black">•</span>
+                                    <span><strong className="text-zinc-200">Rendimiento Optimizado:</strong> Menor consumo de batería, carga ultra-rápida y diseño responsive adaptado a cualquier pantalla Android.</span>
+                                  </li>
+                                </ul>
+                                
+                                <div className="text-[9px] text-zinc-650 text-center uppercase tracking-wide border-t border-zinc-800/80 pt-2 font-bold leading-relaxed">
+                                  Mantén tu aplicación actualizada descargando siempre la última versión para disfrutar de la experiencia completa.
                                 </div>
                               </div>
                             </motion.div>
