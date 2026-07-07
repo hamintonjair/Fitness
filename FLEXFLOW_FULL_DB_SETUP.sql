@@ -504,6 +504,11 @@ CREATE TABLE IF NOT EXISTS public.products (
   price DECIMAL(10,2) NOT NULL,
   stock INTEGER DEFAULT 0 NOT NULL,
   category TEXT DEFAULT 'Suplementos' NOT NULL, -- 'Bebidas', 'Suplementos', 'Snacks'
+  unit_name TEXT DEFAULT 'Unidad',
+  weight_lb DECIMAL(10,2) DEFAULT 0,
+  scoops_per_lb INTEGER DEFAULT 0,
+  supplement_type TEXT,
+  presentation_preset TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
@@ -755,6 +760,11 @@ CREATE TABLE IF NOT EXISTS public.products (
   price DECIMAL(10,2) NOT NULL,
   stock INTEGER DEFAULT 0 NOT NULL,
   category TEXT DEFAULT 'Suplementos' NOT NULL, -- 'Bebidas', 'Suplementos', 'Snacks'
+  unit_name TEXT DEFAULT 'Unidad',
+  weight_lb DECIMAL(10,2) DEFAULT 0,
+  scoops_per_lb INTEGER DEFAULT 0,
+  supplement_type TEXT,
+  presentation_preset TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
   updated_at TIMESTAMPTZ DEFAULT NOW() NOT NULL
 );
