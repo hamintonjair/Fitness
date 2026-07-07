@@ -1964,6 +1964,96 @@ export function Store() {
                         </button>
                       </div>
                     </div>
+
+                    {/* Ventas Registradas en el Turno Actual */}
+                    <div className="pt-6 border-t border-zinc-800 space-y-4">
+                      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                        <div>
+                          <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5 text-zinc-300">
+                            <ShoppingBag className="w-4 h-4 text-lime-400" />
+                            Ventas en la Sesión de Caja Activa
+                          </h4>
+                          <p className="text-[11px] text-zinc-500 italic mt-0.5">
+                            Todas las transacciones registradas desde la apertura de esta caja ({formatDateTime(registerSession.openedAt)})
+                          </p>
+                        </div>
+                        <span className="text-[10px] font-mono font-black text-lime-400 bg-lime-400/10 border border-lime-500/20 px-2.5 py-1 rounded-full uppercase tracking-widest">
+                          {(() => {
+                            const openingTime = new Date(registerSession.openedAt).getTime();
+                            const sList = sales.filter(s => new Date(s.created_at).getTime() >= openingTime);
+                            return `${sList.length} Transacciones`;
+                          })()}
+                        </span>
+                      </div>
+
+                      {(() => {
+                        const openingTime = new Date(registerSession.openedAt).getTime();
+                        const sList = sales.filter(s => new Date(s.created_at).getTime() >= openingTime);
+
+                        if (sList.length === 0) {
+                          return (
+                            <div className="bg-zinc-950 rounded-2xl border border-zinc-850 p-8 text-center text-xs text-zinc-550 font-bold italic uppercase tracking-wider">
+                              No se han registrado ventas en este turno de caja.
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div className="bg-zinc-950 rounded-2xl border border-zinc-850 overflow-hidden">
+                            <div className="overflow-x-auto max-h-[250px] scrollbar-thin">
+                              <table className="w-full text-left">
+                                <thead>
+                                  <tr className="border-b border-zinc-800 bg-zinc-900/40 text-[9px] uppercase font-black tracking-wider text-zinc-500">
+                                    <th className="px-5 py-3">Cliente</th>
+                                    <th className="px-5 py-3">Productos / Items</th>
+                                    <th className="px-5 py-3">Método</th>
+                                    <th className="px-5 py-3">Estado</th>
+                                    <th className="px-5 py-3 text-right">Total</th>
+                                  </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-850 text-xs">
+                                  {sList.map((sale: any) => {
+                                    const clientName = clients.find(c => c.id === sale.user_id)?.full_name || sale.client?.full_name || 'Consumo Ocasional';
+                                    
+                                    const productNames = (sale.items || [])
+                                      .map((item: any) => `${item.quantity}x ${item.product_name || 'Artículo'}`)
+                                      .join(', ');
+
+                                    return (
+                                      <tr key={sale.id} className="hover:bg-zinc-900/30 text-zinc-300 font-medium">
+                                        <td className="px-5 py-3 font-bold text-white truncate max-w-[150px]">{clientName}</td>
+                                        <td className="px-5 py-3 text-zinc-400 truncate max-w-[250px]" title={productNames}>
+                                          {productNames || <span className="italic text-zinc-650">Sin artículos</span>}
+                                        </td>
+                                        <td className="px-5 py-3">
+                                          {sale.payment_method === 'cash' ? (
+                                            <span className="text-[9px] font-black uppercase bg-lime-400/10 text-lime-400 px-2 py-0.5 rounded border border-lime-400/20">Efectivo</span>
+                                          ) : sale.payment_method === 'transfer' ? (
+                                            <span className="text-[9px] font-black uppercase bg-cyan-400/10 text-cyan-400 px-2 py-0.5 rounded border border-cyan-400/20">Transferencia</span>
+                                          ) : (
+                                            <span className="text-[9px] font-black uppercase bg-purple-400/10 text-purple-400 px-2 py-0.5 rounded border border-purple-400/20">Cuenta / Tab</span>
+                                          )}
+                                        </td>
+                                        <td className="px-5 py-3">
+                                          {sale.payment_status === 'paid' ? (
+                                            <span className="text-[8px] font-bold uppercase bg-emerald-500/10 text-emerald-400 px-1.5 py-0.5 rounded">Pagado</span>
+                                          ) : (
+                                            <span className="text-[8px] font-bold uppercase bg-amber-500/10 text-amber-500 px-1.5 py-0.5 rounded">Pendiente</span>
+                                          )}
+                                        </td>
+                                        <td className="px-5 py-3 text-right font-black text-white font-mono">
+                                          ${Number(sale.total_amount).toLocaleString('es-CO')}
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
                   </div>
                 )}
               </div>

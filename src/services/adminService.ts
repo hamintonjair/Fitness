@@ -700,7 +700,7 @@ export const adminService = {
     const { data: payments, error: payError } = await withTimeout(
       supabase
         .from('payments')
-        .select('id, user_id, subscription_id, amount, status'),
+        .select('id, user_id, subscription_id, amount, status, created_at'),
       8000,
       'obtener montos de pagos'
     );
@@ -712,7 +712,7 @@ export const adminService = {
     try {
       const { data: subsData } = await supabase
         .from('subscriptions')
-        .select('id, user_id, amount_paid');
+        .select('id, user_id, amount_paid, created_at');
       if (subsData) {
         subscriptions = subsData;
       }
@@ -735,11 +735,23 @@ export const adminService = {
             user_id: sub.user_id,
             subscription_id: sub.id,
             amount: sub.amount_paid,
-            status: 'succeeded'
+            status: 'succeeded',
+            created_at: sub.created_at
           });
         }
       });
     }
+
+    const today = new Date();
+    const isToday = (dateStr: string) => {
+      if (!dateStr) return false;
+      const d = new Date(dateStr);
+      return d.getDate() === today.getDate() &&
+             d.getMonth() === today.getMonth() &&
+             d.getFullYear() === today.getFullYear();
+    };
+
+    const todayPayments = validPayments.filter((p: any) => isToday(p.created_at));
 
     // 4. Cafeteria store sales - with safe catch in case table/policies empty
     let storeRevenue = 0;
@@ -747,10 +759,11 @@ export const adminService = {
     try {
       const { data: sales, error: salesError } = await supabase
         .from('sales')
-        .select('total_amount');
+        .select('total_amount, created_at');
       if (!salesError && sales) {
-        storeRevenue = sales.reduce((acc, curr) => acc + Number(curr.total_amount), 0);
-        totalSalesCount = sales.length;
+        const todaySales = sales.filter((s: any) => isToday(s.created_at));
+        storeRevenue = todaySales.reduce((acc, curr) => acc + Number(curr.total_amount), 0);
+        totalSalesCount = todaySales.length;
       }
     } catch (e) {
       console.warn('⚠️ No se lograron cargar las ventas de cafetería para stats:', e);
@@ -770,7 +783,7 @@ export const adminService = {
       console.warn('⚠️ No se logró cargar inventario crítico para stats:', e);
     }
 
-    const membershipRevenue = validPayments.reduce((acc, curr) => acc + Number(curr.amount), 0);
+    const membershipRevenue = todayPayments.reduce((acc, curr) => acc + Number(curr.amount), 0);
     const totalRevenue = membershipRevenue + storeRevenue;
 
     return {
@@ -780,7 +793,7 @@ export const adminService = {
       membershipRevenue,
       storeRevenue,
       totalRevenue,
-      totalPayments: validPayments.length,
+      totalPayments: todayPayments.length,
       totalSalesCount,
       lowStockCount
     };
@@ -821,7 +834,7 @@ export const adminService = {
         .from('sales')
         .select(`
           *,
-          profiles(full_name, avatar_url),
+          profiles:user_id(full_name, avatar_url),
           sale_items(
             id,
             quantity,

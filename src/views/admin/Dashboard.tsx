@@ -14,7 +14,9 @@ import {
   Flame, 
   TrendingDown,
   Info,
-  Dumbbell
+  Dumbbell,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -53,6 +55,12 @@ export function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [chartMode, setChartMode] = useState<'both' | 'comparison'>('both');
   const [selectedActivityFilter, setSelectedActivityFilter] = useState<'all' | 'workouts' | 'sales'>('all');
+  const [activityPage, setActivityPage] = useState(1);
+
+  const handleFilterChange = (filter: 'all' | 'workouts' | 'sales') => {
+    setSelectedActivityFilter(filter);
+    setActivityPage(1);
+  };
 
   useEffect(() => {
     // Load local settings immediately
@@ -134,13 +142,27 @@ export function Dashboard() {
     },
   ].filter(card => !card.hidden);
 
-  // Client-side filtration for unified feed
-  const filteredActivities = recentActivity.filter(act => {
+  // Client-side filtration for unified feed (Only current day)
+  const todayActivities = recentActivity.filter(act => {
+    if (!act.timestamp) return false;
+    const actDate = new Date(act.timestamp);
+    const today = new Date();
+    return actDate.getDate() === today.getDate() &&
+           actDate.getMonth() === today.getMonth() &&
+           actDate.getFullYear() === today.getFullYear();
+  });
+
+  const filteredActivities = todayActivities.filter(act => {
     if (selectedActivityFilter === 'all') return true;
     if (selectedActivityFilter === 'workouts') return act.type === 'workout';
     if (selectedActivityFilter === 'sales') return act.type === 'sale';
     return true;
   });
+
+  const ITEMS_PER_PAGE = 5;
+  const totalPages = Math.ceil(filteredActivities.length / ITEMS_PER_PAGE);
+  const startIndex = (activityPage - 1) * ITEMS_PER_PAGE;
+  const paginatedActivities = filteredActivities.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   return (
     <div className="space-y-8 pb-20">
@@ -398,7 +420,7 @@ export function Dashboard() {
             <div className="flex items-center gap-1.5 mt-4 bg-black p-1 rounded-xl border border-zinc-900">
               <button 
                 type="button"
-                onClick={() => setSelectedActivityFilter('all')}
+                onClick={() => handleFilterChange('all')}
                 className={`flex-1 text-center py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${
                   selectedActivityFilter === 'all' ? 'bg-zinc-800 text-white' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
@@ -407,7 +429,7 @@ export function Dashboard() {
               </button>
               <button 
                 type="button"
-                onClick={() => setSelectedActivityFilter('workouts')}
+                onClick={() => handleFilterChange('workouts')}
                 className={`flex-1 text-center py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${
                   selectedActivityFilter === 'workouts' ? 'bg-zinc-800 text-white' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
@@ -416,7 +438,7 @@ export function Dashboard() {
               </button>
               <button 
                 type="button"
-                onClick={() => setSelectedActivityFilter('sales')}
+                onClick={() => handleFilterChange('sales')}
                 className={`flex-1 text-center py-1 rounded-lg text-[9px] font-black uppercase tracking-wider transition-all ${
                   selectedActivityFilter === 'sales' ? 'bg-zinc-800 text-white' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
@@ -431,9 +453,9 @@ export function Dashboard() {
               Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className="h-14 bg-zinc-850 animate-pulse rounded-2xl" />
               ))
-            ) : filteredActivities.length > 0 ? (
+            ) : paginatedActivities.length > 0 ? (
               <AnimatePresence mode="popLayout">
-                {filteredActivities.map((activity, i) => (
+                {paginatedActivities.map((activity, i) => (
                   <motion.div 
                     key={activity.timestamp + i} 
                     initial={{ opacity: 0, x: 20 }}
@@ -487,10 +509,37 @@ export function Dashboard() {
             ) : (
               <div className="py-14 text-center text-zinc-650 font-bold uppercase text-[9px] tracking-widest flex flex-col items-center gap-2">
                 <Activity className="w-7 h-7 text-zinc-800" />
-                Sin reportes registrados en este filtro.
+                Sin reportes registrados hoy para este filtro.
               </div>
             )}
           </div>
+
+          {/* Pagination Controls */}
+          {!loading && totalPages > 1 && (
+            <div className="flex justify-between items-center bg-black/40 border border-zinc-850 p-2.5 rounded-2xl my-2">
+              <button
+                type="button"
+                disabled={activityPage === 1}
+                onClick={() => setActivityPage(prev => Math.max(prev - 1, 1))}
+                className="px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-white disabled:opacity-20 disabled:pointer-events-none transition-all flex items-center gap-1 bg-zinc-950/50 border border-zinc-850 hover:border-zinc-700"
+              >
+                <ChevronLeft className="w-3.5 h-3.5 text-lime-400" />
+                Anterior
+              </button>
+              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-500">
+                Pág. <span className="text-white">{activityPage}</span> de {totalPages}
+              </span>
+              <button
+                type="button"
+                disabled={activityPage === totalPages}
+                onClick={() => setActivityPage(prev => Math.min(prev + 1, totalPages))}
+                className="px-3 py-1.5 rounded-xl text-[9px] font-black uppercase tracking-widest text-zinc-400 hover:text-white disabled:opacity-20 disabled:pointer-events-none transition-all flex items-center gap-1 bg-zinc-950/50 border border-zinc-850 hover:border-zinc-700"
+              >
+                Siguiente
+                <ChevronRight className="w-3.5 h-3.5 text-lime-400" />
+              </button>
+            </div>
+          )}
 
           <div className="text-[10px] text-zinc-500 font-bold text-center border-t border-zinc-850 pt-4">
             Los resultados se refrescan en tiempo real con Supabase
