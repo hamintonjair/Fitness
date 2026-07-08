@@ -1668,6 +1668,45 @@ export const adminService = {
     }
   },
 
+  async calculateAndCloseSession(sessionId: string, openedAt: string, openingBalance: number, notes: string) {
+    try {
+      // 1. Fetch sales
+      const sales = await this.getSales();
+      
+      const openingTime = new Date(openedAt).getTime();
+      
+      const sessionSales = sales.filter((s: any) => {
+        const saleTime = new Date(s.created_at).getTime();
+        return saleTime >= openingTime && s.payment_status === 'paid';
+      });
+      
+      const cashInflows = sessionSales
+        .filter((s: any) => s.payment_method === 'cash')
+        .reduce((acc: number, s: any) => acc + Number(s.total_amount), 0);
+        
+      const transferInflows = sessionSales
+        .filter((s: any) => s.payment_method === 'transfer')
+        .reduce((acc: number, s: any) => acc + Number(s.total_amount), 0);
+        
+      const expectedBalance = (Number(openingBalance) || 0) + cashInflows;
+      
+      const closingData = {
+        closedAt: new Date().toISOString(),
+        cashInflows,
+        transferInflows,
+        expectedBalance,
+        actualBalanceEntered: expectedBalance,
+        difference: 0,
+        notes: notes || 'Cierre rápido y automático calculado por el sistema (cero diferencias).'
+      };
+      
+      return await this.closeCashRegister(sessionId, closingData);
+    } catch (e) {
+      console.error('Error in calculateAndCloseSession:', e);
+      throw e;
+    }
+  },
+
   async getCurrentOpenSession(openedBy?: string) {
     try {
       let query = supabase

@@ -18,10 +18,12 @@ import {
   ChevronLeft,
   ChevronRight,
   Lock,
-  Unlock
+  Unlock,
+  X
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuthStore } from '../../store/useAuthStore';
+import { useToastStore } from '../../store/useToastStore';
 import { settingsService } from '../../services/settingsService';
 import { 
   AreaChart, 
@@ -38,6 +40,9 @@ import {
 
 export function Dashboard() {
   const { profile } = useAuthStore();
+  const toast = useToastStore((s) => s.show);
+  const [confirmCloseSession, setConfirmCloseSession] = useState(false);
+  const [isClosingSession, setIsClosingSession] = useState(false);
   const [settings, setSettings] = useState<any>(null);
   const [stats, setStats] = useState({ 
     totalUsers: 0, 
@@ -243,9 +248,21 @@ export function Dashboard() {
                 </p>
               </div>
             </div>
-            <div className="flex flex-col sm:items-end gap-1 shrink-0">
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Monto Inicial en Caja</span>
-              <span className="text-sm font-black text-lime-400">{formatCurrency(openSession.opening_balance)}</span>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 shrink-0">
+              <div className="flex flex-col sm:items-end gap-1">
+                <span className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Monto Inicial en Caja</span>
+                <span className="text-sm font-black text-lime-400">{formatCurrency(openSession.opening_balance)}</span>
+              </div>
+              
+              {profile?.role === 'admin' && (
+                <button
+                  onClick={() => setConfirmCloseSession(true)}
+                  className="bg-red-500/10 hover:bg-red-500 hover:text-black border border-red-500/20 text-red-400 font-black text-[10px] uppercase tracking-wider px-4 py-2.5 rounded-xl transition-all active:scale-95 flex items-center gap-2 shadow-lg hover:shadow-red-500/10 shrink-0"
+                >
+                  <Lock className="w-3.5 h-3.5" />
+                  Cerrar Caja (Admin)
+                </button>
+              )}
             </div>
           </div>
         ) : (
@@ -655,6 +672,103 @@ export function Dashboard() {
           </div>
         </div>
       </div>
+
+      {/* Modal de Confirmación de Cierre de Caja */}
+      <AnimatePresence>
+        {confirmCloseSession && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-[2.5rem] overflow-hidden shadow-2xl p-6 relative"
+            >
+              <button
+                onClick={() => setConfirmCloseSession(false)}
+                className="absolute top-6 right-6 text-zinc-500 hover:text-white transition-colors"
+                disabled={isClosingSession}
+              >
+                <X className="w-5 h-5" />
+              </button>
+
+              <div className="flex items-center gap-3 text-red-400 mb-4">
+                <div className="w-10 h-10 rounded-xl bg-red-500/10 flex items-center justify-center border border-red-500/20">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-black text-sm uppercase tracking-wider text-white">Cerrar Caja Abierta</h3>
+                  <p className="text-[10px] font-bold text-zinc-500">CONFIRMACIÓN ADMINISTRATIVA</p>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  ¿Está seguro de que desea cerrar la caja de <span className="text-white font-bold">{openSession?.opened_by}</span>?
+                </p>
+                
+                <div className="bg-zinc-950 p-4 rounded-2xl border border-zinc-850/80 space-y-2 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-zinc-500">Monto Inicial (Base):</span>
+                    <span className="font-mono text-zinc-300">{formatCurrency(openSession?.opening_balance)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-500">Iniciada por:</span>
+                    <span className="text-zinc-300 font-medium">{openSession?.opened_by}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-zinc-500">Fecha de Apertura:</span>
+                    <span className="font-mono text-zinc-300">
+                      {openSession && new Date(openSession.opened_at).toLocaleString('es-CO')}
+                    </span>
+                  </div>
+                </div>
+
+                <p className="text-[11px] text-zinc-500 leading-relaxed italic bg-zinc-950/40 p-3 rounded-xl border border-zinc-900/60">
+                  El sistema consultará las ventas realizadas desde la apertura, calculará automáticamente el saldo en efectivo/transferencias esperado y cerrará la sesión sin diferencias (Diferencia: $0).
+                </p>
+              </div>
+
+              <div className="flex gap-3 mt-6">
+                <button
+                  type="button"
+                  onClick={() => setConfirmCloseSession(false)}
+                  className="flex-1 bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white font-black text-xs uppercase tracking-wider py-3.5 rounded-2xl transition-all"
+                  disabled={isClosingSession}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setIsClosingSession(true);
+                    try {
+                      await adminService.calculateAndCloseSession(
+                        openSession.id,
+                        openSession.opened_at,
+                        openSession.opening_balance,
+                        `Cierre forzado y calculado desde Dashboard por Admin (${profile?.full_name || 'Admin'}).`
+                      );
+                      toast('Caja cerrada con éxito y balances calculados.', 'success');
+                      setConfirmCloseSession(false);
+                      // Reload open session state on dashboard
+                      const updatedSession = await adminService.getCurrentOpenSession();
+                      setOpenSession(updatedSession);
+                    } catch (err: any) {
+                      toast(`Error al cerrar la caja: ${err.message || err}`, 'error');
+                    } finally {
+                      setIsClosingSession(false);
+                    }
+                  }}
+                  className="flex-1 bg-red-500 hover:bg-red-600 text-black font-black text-xs uppercase tracking-wider py-3.5 rounded-2xl transition-all shadow-lg shadow-red-500/10 flex items-center justify-center gap-2 active:scale-95"
+                  disabled={isClosingSession}
+                >
+                  {isClosingSession ? 'Cerrando...' : 'Confirmar Cierre'}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

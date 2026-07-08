@@ -201,7 +201,7 @@ export function Store() {
     loadArqueoData();
   }, [profile, user]);
 
-  const [openingBalanceInput, setOpeningBalanceInput] = useState<string>('50000');
+  const [openingBalanceInput, setOpeningBalanceInput] = useState<string>('0');
   const [actualCashInput, setActualCashInput] = useState<string>('');
   const [registerNotesInput, setRegisterNotesInput] = useState<string>('');
 
@@ -996,24 +996,24 @@ export function Store() {
       </div>
 
       {/* Tabs Layout */}
-      <div className="flex flex-wrap items-center justify-between border-b border-zinc-800 gap-4">
-        <div className="flex gap-2 p-1 bg-zinc-950/20 rounded-2xl">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between border-b border-zinc-800 gap-4 pb-4">
+        <div className="flex flex-col md:flex-row gap-2 p-1.5 bg-zinc-950/20 rounded-2xl w-full lg:w-auto">
           <button
             onClick={() => setActiveTab('pos')}
-            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 justify-center md:justify-start w-full md:w-auto ${
               activeTab === 'pos' ? 'bg-lime-400 text-black shadow-lg shadow-lime-400/10' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
             }`}
           >
-            <ShoppingBag className="w-4 h-4" />
+            <ShoppingBag className="w-4 h-4 text-current" />
             Nueva Venta (POS)
           </button>
           <button
             onClick={() => setActiveTab('tabs')}
-            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 relative ${
+            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 justify-center md:justify-start w-full md:w-auto relative ${
               activeTab === 'tabs' ? 'bg-lime-400 text-black shadow-lg shadow-lime-400/10' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
             }`}
           >
-            <Users className="w-4 h-4" />
+            <Users className="w-4 h-4 text-current" />
             Cuentas por Cobrar (Tabs)
             {getPendingTabsGrouped(false).length > 0 && (
               <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-orange-500 text-white rounded-full flex items-center justify-center font-bold text-[9px] animate-bounce">
@@ -1023,29 +1023,29 @@ export function Store() {
           </button>
           <button
             onClick={() => setActiveTab('inventory')}
-            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 justify-center md:justify-start w-full md:w-auto ${
               activeTab === 'inventory' ? 'bg-lime-400 text-black shadow-lg shadow-lime-400/10' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
             }`}
           >
-            <Package className="w-4 h-4" />
+            <Package className="w-4 h-4 text-current" />
             Inventario General
           </button>
           <button
             onClick={() => setActiveTab('history')}
-            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 justify-center md:justify-start w-full md:w-auto ${
               activeTab === 'history' ? 'bg-lime-400 text-black shadow-lg shadow-lime-400/10' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
             }`}
           >
-            <Receipt className="w-4 h-4" />
+            <Receipt className="w-4 h-4 text-current" />
             Historial de Ventas
           </button>
           <button
             onClick={() => setActiveTab('cash_audit')}
-            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 ${
+            className={`px-5 py-3 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 justify-center md:justify-start w-full md:w-auto ${
               activeTab === 'cash_audit' ? 'bg-lime-400 text-black shadow-lg shadow-lime-400/10' : 'text-zinc-400 hover:text-white hover:bg-zinc-900'
             }`}
           >
-            <Clock className="w-4 h-4" />
+            <Clock className="w-4 h-4 text-current" />
             Arqueo de Caja
           </button>
         </div>
@@ -1053,7 +1053,7 @@ export function Store() {
         {activeTab === 'inventory' && (
           <button
             onClick={handleOpenAddProduct}
-            className="bg-lime-400 text-black text-xs font-black uppercase tracking-wider px-6 py-3.5 rounded-2xl hover:bg-lime-500 transition-all active:scale-95 flex items-center gap-2 shadow-xl shadow-lime-400/10 shrink-0"
+            className="bg-lime-400 text-black text-xs font-black uppercase tracking-wider px-6 py-3.5 rounded-2xl hover:bg-lime-500 transition-all active:scale-95 flex items-center gap-2 shadow-xl shadow-lime-400/10 shrink-0 justify-center w-full lg:w-auto"
           >
             <PlusCircle className="w-4 h-4" />
             Añadir Producto
@@ -1856,7 +1856,24 @@ export function Store() {
                         
                         <div className="space-y-3">
                           <div>
-                            <label className="block text-[9px] font-black text-zinc-500 uppercase tracking-wider mb-1.5">Efectivo Cuenta Física ($)</label>
+                            <div className="flex justify-between items-center mb-1.5 gap-2">
+                              <label className="block text-[9px] font-black text-zinc-500 uppercase tracking-wider">Efectivo Cuenta Física ($)</label>
+                              {profile?.role === 'admin' && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const inflowsCash = Number(getSessionInflows()?.cash) || 0;
+                                    const expected = (Number(registerSession?.openingBalance) || 0) + inflowsCash;
+                                    setActualCashInput(expected.toString());
+                                    toast('Monto autocompletado con el saldo esperado del sistema', 'success');
+                                  }}
+                                  className="text-[10px] font-black text-lime-400 hover:text-lime-300 uppercase tracking-wider flex items-center gap-1 transition-colors bg-lime-400/10 px-2 py-0.5 rounded-md hover:bg-lime-400/20"
+                                >
+                                  <Sparkles className="w-3 h-3 text-current" />
+                                  Usar Saldo de Sistema
+                                </button>
+                              )}
+                            </div>
                             <div className="relative">
                               <span className={`absolute left-4 top-1/2 -translate-y-1/2 font-bold ${actualCashInput === '' ? 'text-lime-400' : 'text-zinc-400'}`}>$</span>
                               <input 
@@ -1996,6 +2013,29 @@ export function Store() {
                           {actualCashInput === '' ? <Clock className="w-4 h-4" /> : <X className="w-4 h-4" />}
                           {actualCashInput === '' ? 'Esperando Conteo...' : 'Ejecutar Cierre y Guardar Arqueo'}
                         </button>
+
+                        {profile?.role === 'admin' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const inflowsCash = Number(getSessionInflows()?.cash) || 0;
+                              const expected = (Number(registerSession?.openingBalance) || 0) + inflowsCash;
+                              setConfirmModal({
+                                isOpen: true,
+                                title: 'Cierre Rápido con Saldo del Sistema',
+                                message: `El sistema cerrará la caja automáticamente usando el saldo calculado de $${expected.toLocaleString('es-CO')} COP (Diferencia: $0). ¿Desea proceder?`,
+                                onConfirm: () => {
+                                  handleCloseRegister(expected, registerNotesInput || 'Cierre rápido calculado por el sistema (Cero Diferencias).');
+                                  setConfirmModal(prev => ({ ...prev, isOpen: false }));
+                                }
+                              });
+                            }}
+                            className="w-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-350 hover:text-white font-black text-xs uppercase tracking-wider py-3.5 rounded-2xl mt-2 transition-all flex items-center justify-center gap-2 active:scale-95"
+                          >
+                            <Sparkles className="w-4 h-4 text-lime-400" />
+                            Cierre Rápido con Saldo de Sistema
+                          </button>
+                        )}
                       </div>
                     </div>
 
