@@ -115,6 +115,30 @@ export const adminService = {
     return data;
   },
 
+  async updateSubscriptionDates(subId: string, updates: { current_period_start: string, current_period_end: string, amount_paid?: number, status?: string }) {
+    const { data, error } = await withTimeout(
+      supabase
+        .from('subscriptions')
+        .update({
+          current_period_start: updates.current_period_start,
+          current_period_end: updates.current_period_end,
+          amount_paid: updates.amount_paid,
+          status: updates.status,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', subId)
+        .select()
+        .single(),
+      10000,
+      'editar fechas de membresía'
+    );
+
+    if (error) {
+      throw error;
+    }
+    return data;
+  },
+
   async createPayment(userId: string, subscriptionId: string, amount: number, paymentMethod: 'cash' | 'transfer') {
     const { data, error } = await withTimeout(
       supabase
@@ -1644,12 +1668,18 @@ export const adminService = {
     }
   },
 
-  async getCurrentOpenSession() {
+  async getCurrentOpenSession(openedBy?: string) {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('cash_register_sessions')
         .select('*')
-        .eq('is_open', true)
+        .eq('is_open', true);
+
+      if (openedBy) {
+        query = query.eq('opened_by', openedBy);
+      }
+
+      const { data, error } = await query
         .order('opened_at', { ascending: false })
         .maybeSingle();
       

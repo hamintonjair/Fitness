@@ -267,13 +267,20 @@ export function MobileStore() {
                       {selectedProduct.presentation_preset && (
                         <div>
                           <p className="text-zinc-500 font-bold uppercase text-[8px] tracking-wider">Presentación</p>
-                          <p className="text-zinc-200 font-black uppercase italic mt-0.5">{selectedProduct.presentation_preset}</p>
+                          <p className="text-zinc-200 font-black uppercase italic mt-0.5">
+                            {selectedProduct.presentation_preset === 'custom_g' ? 'Manual (Gramos)' :
+                             selectedProduct.presentation_preset === 'custom_lb' ? 'Manual (Libras)' :
+                             selectedProduct.presentation_preset === 'custom' ? 'Manual' :
+                             selectedProduct.presentation_preset}
+                          </p>
                         </div>
                       )}
                       {selectedProduct.weight_lb && (
                         <div>
                           <p className="text-zinc-500 font-bold uppercase text-[8px] tracking-wider">Peso</p>
-                          <p className="text-zinc-200 font-black uppercase italic mt-0.5">{selectedProduct.weight_lb} lb</p>
+                          <p className="text-zinc-200 font-black uppercase italic mt-0.5">
+                            {selectedProduct.weight_lb} {selectedProduct.presentation_preset === 'custom_g' ? 'g' : 'lb'}
+                          </p>
                         </div>
                       )}
                       {selectedProduct.scoops_per_lb && (

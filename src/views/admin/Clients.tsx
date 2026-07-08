@@ -8,7 +8,7 @@ import { User, MoreHorizontal, CheckCircle2, Search, XCircle, ChevronRight, Dumb
 import { motion, AnimatePresence } from 'motion/react';
 
 export function Clients() {
-  const { profile: loggedProfile } = useAuthStore();
+  const { user, profile: loggedProfile } = useAuthStore();
   const toast = useToastStore((s) => s.show);
   const [profiles, setProfiles] = useState<any[]>([]);
   const [coaches, setCoaches] = useState<any[]>([]);
@@ -121,7 +121,8 @@ export function Clients() {
     setUpdatingId(selectedClientForSubscription.id);
     try {
       // Verificar si la caja registradora está abierta
-      const openSession = await adminService.getCurrentOpenSession();
+      const openedByUser = loggedProfile?.full_name || user?.email || 'Administración';
+      const openSession = await adminService.getCurrentOpenSession(openedByUser);
       if (!openSession) {
         toast('Por favor, abre la caja registradora en el módulo de Arqueo (Tienda) antes de activar o renovar membresías.', 'error');
         setUpdatingId(null);
@@ -724,27 +725,27 @@ export function Clients() {
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.9, opacity: 0 }}
-              className="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-[2.5rem] overflow-hidden shadow-[0_30px_100px_rgba(0,0,0,0.8)]"
+              className="bg-zinc-900 border border-zinc-800 w-full max-w-md rounded-3xl flex flex-col max-h-[85vh] overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.8)]"
             >
-              <div className="p-8 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/50">
+              <div className="p-6 border-b border-zinc-800 flex justify-between items-center bg-zinc-900/50">
                 <div>
-                  <h2 className="text-2xl font-black text-white italic uppercase tracking-tighter">
+                  <h2 className="text-xl font-black text-white italic uppercase tracking-tighter">
                     {isViewMode ? 'Ficha del Atleta' : isEditMode ? 'Editar Cliente' : 'Añadir Cliente'}
                   </h2>
-                  <p className="text-zinc-500 text-[10px] font-black uppercase tracking-widest">
-                    {isViewMode ? 'Visualización completa de información' : isEditMode ? 'Actualizar información del atleta' : 'Registrar nuevo atleta'}
+                  <p className="text-zinc-500 text-[9px] font-black uppercase tracking-widest">
+                    {isViewMode ? 'Visualización completa de información' : isEditMode ? 'Actualizar información' : 'Registrar nuevo atleta'}
                   </p>
                 </div>
                 <button onClick={() => {
                   setIsModalOpen(false);
                   resetForm();
                 }} className="p-2 hover:bg-zinc-800 rounded-xl transition-colors">
-                  <X className="w-6 h-6 text-zinc-500" />
+                  <X className="w-5 h-5 text-zinc-500" />
                 </button>
               </div>
 
               {isViewMode ? (
-                <div className="p-8 space-y-6">
+                <div className="p-6 space-y-5 overflow-y-auto flex-1">
                   {/* Vista de Ficha de Atleta */}
                   <div className="flex flex-col items-center text-center pb-6 border-b border-zinc-800">
                     <div className="w-24 h-24 rounded-[2rem] bg-zinc-950 flex items-center justify-center border-4 border-lime-400 overflow-hidden shadow-xl shadow-lime-400/10 mb-4">
@@ -854,7 +855,7 @@ export function Clients() {
                   </div>
                 </div>
               ) : (
-              <form onSubmit={handleSubmit} className="p-8 space-y-6">
+              <form onSubmit={handleSubmit} className="p-6 space-y-5 overflow-y-auto flex-1">
                 <AnimatePresence>
                   {error && (
                     <motion.div 
@@ -869,11 +870,11 @@ export function Clients() {
                   )}
                 </AnimatePresence>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 gap-4">
                   {/* Selección de Avatar */}
-                  <div className="md:col-span-2 space-y-4">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Seleccionar Foto de Perfil</label>
-                    <div className="flex flex-wrap gap-4 p-4 bg-zinc-950 rounded-3xl border border-zinc-800">
+                  <div className="space-y-2">
+                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Seleccionar Foto de Perfil</label>
+                    <div className="flex flex-wrap gap-2 p-2 bg-zinc-950 rounded-2xl border border-zinc-800">
                       {['https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&h=200&fit=crop',
                         'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop',
                         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop',
@@ -884,16 +885,16 @@ export function Clients() {
                           key={index}
                           type="button"
                           onClick={() => setNewClient({...newClient, avatar_url: url})}
-                          className={`relative w-16 h-16 rounded-2xl overflow-hidden border-4 transition-all hover:scale-110 active:scale-95 ${
+                          className={`relative w-11 h-11 rounded-xl overflow-hidden border-2 transition-all hover:scale-105 active:scale-95 ${
                             newClient.avatar_url === url 
-                              ? 'border-lime-400 scale-110 shadow-lg shadow-lime-400/20' 
-                              : 'border-transparent opacity-40 hover:opacity-100'
+                              ? 'border-lime-400 scale-105 shadow-lg shadow-lime-400/20' 
+                              : 'border-transparent opacity-50 hover:opacity-100'
                           }`}
                         >
                           <img src={url} alt="" className="w-full h-full object-cover" />
                           {newClient.avatar_url === url && (
                             <div className="absolute inset-0 bg-lime-400/20 flex items-center justify-center">
-                              <ShieldCheck className="w-6 h-6 text-lime-400" />
+                              <ShieldCheck className="w-4 h-4 text-lime-400" />
                             </div>
                           )}
                         </button>
@@ -901,84 +902,84 @@ export function Clients() {
                       <button
                         type="button"
                         onClick={() => setNewClient({...newClient, avatar_url: ''})}
-                        className={`w-16 h-16 rounded-2xl border-4 flex items-center justify-center transition-all ${
+                        className={`w-11 h-11 rounded-xl border-2 flex items-center justify-center transition-all ${
                           newClient.avatar_url === '' 
                             ? 'border-zinc-400 bg-zinc-800' 
-                            : 'border-transparent bg-zinc-900 opacity-40 hover:opacity-100'
+                            : 'border-transparent bg-zinc-900 opacity-50 hover:opacity-100'
                         }`}
                       >
-                        <User className="w-6 h-6 text-zinc-500" />
+                        <User className="w-4 h-4 text-zinc-500" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Nombre Completo</label>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Nombre Completo</label>
                     <input 
                       required
                       type="text" 
                       placeholder="Nombre del atleta"
-                      className="w-full bg-zinc-950 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold"
+                      className="w-full bg-zinc-950 border border-zinc-800 text-white px-4 py-2.5 rounded-xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
                       value={newClient.full_name}
                       onChange={(e) => setNewClient({...newClient, full_name: e.target.value})}
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Correo Electrónico</label>
+                  <div className="space-y-1.5">
+                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Correo Electrónico</label>
                     <input 
                       required={!isEditMode}
                       type="email" 
                       placeholder="email@ejemplo.com"
                       disabled={isEditMode}
-                      className="w-full bg-zinc-950 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="w-full bg-zinc-950 border border-zinc-800 text-white px-4 py-2.5 rounded-xl outline-none focus:border-lime-400 transition-all font-bold text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                       value={newClient.email}
                       onChange={(e) => setNewClient({...newClient, email: e.target.value})}
                     />
-                    {isEditMode && <p className="text-[9px] text-zinc-600 italic">El correo no se puede modificar</p>}
+                    {isEditMode && <p className="text-[8px] text-zinc-600 italic">El correo no se puede modificar</p>}
                   </div>
 
-                  <div className="space-y-2 font-mono">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Fecha de Nacimiento</label>
+                  <div className="space-y-1.5 font-mono">
+                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Fecha de Nacimiento</label>
                     <input 
                       type="date" 
-                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold uppercase"
+                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-4 py-2.5 rounded-xl outline-none focus:border-lime-400 transition-all font-bold uppercase text-xs"
                       value={newClient.birth_date}
                       onChange={(e) => setNewClient({...newClient, birth_date: e.target.value})}
                     />
                   </div>
 
-                  <div className="space-y-2 font-mono">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Número de Celular</label>
+                  <div className="space-y-1.5 font-mono">
+                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Número de Celular</label>
                     <input 
                       type="tel" 
                       placeholder="Ej: +52155XXXXXXXX"
-                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold"
+                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-4 py-2.5 rounded-xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
                       value={newClient.phone || ''}
                       onChange={(e) => setNewClient({...newClient, phone: e.target.value})}
                     />
                   </div>
 
-                  <div className="space-y-2 font-mono" key="client-form-cedula-input">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Cédula / Documento de Identidad</label>
+                  <div className="space-y-1.5 font-mono" key="client-form-cedula-input">
+                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Cédula / Documento de Identidad</label>
                     <input 
                       type="text" 
                       placeholder="Ej: 10203040"
-                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold"
+                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-4 py-2.5 rounded-xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
                       value={newClient.cedula || ''}
                       onChange={(e) => setNewClient({...newClient, cedula: e.target.value})}
                     />
                   </div>
 
                   {!isEditMode && (
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Contraseña Temporal</label>
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Contraseña Temporal</label>
                       <input
                         required
                         type="password"
                         placeholder="••••••••"
                         minLength={6}
-                        className="w-full bg-zinc-955 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold"
+                        className="w-full bg-zinc-955 border border-zinc-800 text-white px-4 py-2.5 rounded-xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
                         value={newClient.password}
                         onChange={(e) => setNewClient({...newClient, password: e.target.value})}
                       />
@@ -986,38 +987,48 @@ export function Clients() {
                   )}
 
                   {isEditMode && (
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Nueva Contraseña (opcional)</label>
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Nueva Contraseña (opcional)</label>
                       <input
                         type="password"
                         placeholder="Dejar vacío para no cambiar"
                         minLength={6}
-                        className="w-full bg-zinc-950 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold"
+                        className="w-full bg-zinc-950 border border-zinc-800 text-white px-4 py-2.5 rounded-xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
                         value={newClient.password}
                         onChange={(e) => setNewClient({...newClient, password: e.target.value})}
                       />
-                      <p className="text-[9px] text-zinc-600 italic">Solo si deseas cambiar la contraseña</p>
+                      <p className="text-[8px] text-zinc-600 italic">Solo si deseas cambiar la contraseña</p>
                     </div>
                   )}
                 </div>
 
-                <div className="flex justify-end pt-4" key="clients-submit-container">
+                <div className="flex gap-3 pt-4" key="clients-submit-container">
                   <button 
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full bg-lime-400 text-black py-4 rounded-2xl font-black uppercase text-sm tracking-widest hover:bg-lime-500 transition-all active:scale-95 shadow-xl shadow-lime-400/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+                    className="flex-1 bg-lime-400 text-black py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-lime-500 transition-all active:scale-95 shadow-xl shadow-lime-400/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
                     {isSubmitting ? (
-                      <span key="clients-submitting" className="flex items-center gap-3 select-none notranslate" translate="no">
-                        <span className="w-4 h-4 border-2 border-black/20 border-t-black rounded-full animate-spin inline-block" />
-                        <span>{isEditMode ? 'Actualizando...' : 'Registrando...'}</span>
+                      <span key="clients-submitting" className="flex items-center gap-2 select-none notranslate" translate="no">
+                        <span className="w-3.5 h-3.5 border-2 border-black/20 border-t-black rounded-full animate-spin inline-block" />
+                        <span>{isEditMode ? 'Guardando...' : 'Registrando...'}</span>
                       </span>
                     ) : (
-                      <span key="clients-idle" className="flex items-center gap-3 select-none notranslate" translate="no">
-                        <UserPlus className="w-5 h-5" />
-                        <span>{isEditMode ? 'Actualizar Cliente' : 'Registrar Cliente'}</span>
+                      <span key="clients-idle" className="flex items-center gap-2 select-none notranslate" translate="no">
+                        <UserPlus className="w-4 h-4" />
+                        <span>{isEditMode ? 'Guardar' : 'Registrar'}</span>
                       </span>
                     )}
+                  </button>
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      setIsModalOpen(false);
+                      resetForm();
+                    }}
+                    className="w-1/3 bg-zinc-800 text-white py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-700 transition-all active:scale-95 cursor-pointer flex items-center justify-center"
+                  >
+                    Cancelar
                   </button>
                 </div>
               </form>

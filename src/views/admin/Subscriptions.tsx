@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { adminService } from '../../services/adminService';
-import { Mail, Calendar, CreditCard, ChevronRight, CheckCircle2, AlertTriangle, Clock, Trash2, Search } from 'lucide-react';
+import { Mail, Calendar, CreditCard, ChevronRight, CheckCircle2, AlertTriangle, Clock, Trash2, Search, Edit, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export function Subscriptions() {
@@ -9,6 +9,45 @@ export function Subscriptions() {
   const [searchTerm, setSearchTerm] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
+
+  // Editing Membership State
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [selectedSubscriptionForEdit, setSelectedSubscriptionForEdit] = useState<any>(null);
+  const [editStartDate, setEditStartDate] = useState('');
+  const [editEndDate, setEditEndDate] = useState('');
+  const [editAmount, setEditAmount] = useState('');
+  const [editStatus, setEditStatus] = useState('active');
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  const handleSaveEditSubscription = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedSubscriptionForEdit) return;
+    
+    setIsSavingEdit(true);
+    try {
+      const startDateTime = new Date(editStartDate + 'T00:00:00').toISOString();
+      const endDateTime = new Date(editEndDate + 'T23:59:59').toISOString();
+      
+      await adminService.updateSubscriptionDates(selectedSubscriptionForEdit.id, {
+        current_period_start: startDateTime,
+        current_period_end: endDateTime,
+        amount_paid: parseFloat(editAmount) || 0,
+        status: editStatus as any
+      });
+      
+      const finalStatus = editStatus === 'active' ? 'active' : 'suspended';
+      await adminService.updateProfile(selectedSubscriptionForEdit.user_id, { status: finalStatus });
+
+      setIsEditModalOpen(false);
+      setSelectedSubscriptionForEdit(null);
+      await loadSubscriptions();
+    } catch (err: any) {
+      console.error(err);
+      alert('Error al guardar cambios: ' + (err.message || err));
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
 
   useEffect(() => {
     loadSubscriptions();
@@ -156,17 +195,43 @@ export function Subscriptions() {
                             );
                           })()}
                         </div>
-                        <button 
-                          onClick={() => {
-                            if(confirm('¿Está seguro de CANCELAR esta membresía?\n\nCONSECUENCIAS:\n- El atleta perderá el estado de membresía "Activo" de inmediato.\n- Se le revocará el acceso premium a rutinas, reservas y check-ins en la app móvil.\n- El estado de la suscripción pasará a ser "cancelled".')) {
-                              adminService.updateSubscription(sub.user_id, 'cancelled').then(() => loadSubscriptions());
-                            }
-                          }}
-                          className="p-2 text-red-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
-                          title="Cancelar membresía de forma permanente"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-1">
+                          <button 
+                            onClick={() => {
+                              setSelectedSubscriptionForEdit(sub);
+                              const start = new Date(sub.current_period_start);
+                              const end = new Date(sub.current_period_end);
+                              
+                              const formatDateForInput = (d: Date) => {
+                                const year = d.getFullYear();
+                                const month = String(d.getMonth() + 1).padStart(2, '0');
+                                const day = String(d.getDate()).padStart(2, '0');
+                                return `${year}-${month}-${day}`;
+                              };
+
+                              setEditStartDate(formatDateForInput(start));
+                              setEditEndDate(formatDateForInput(end));
+                              setEditAmount(sub.amount_paid?.toString() || '0');
+                              setEditStatus(sub.status || 'active');
+                              setIsEditModalOpen(true);
+                            }}
+                            className="p-2 text-lime-400 hover:text-lime-350 hover:bg-lime-400/10 rounded-lg transition-all"
+                            title="Editar fechas o detalles de membresía"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </button>
+                          <button 
+                            onClick={() => {
+                              if(confirm('¿Está seguro de CANCELAR esta membresía?\n\nCONSECUENCIAS:\n- El atleta perderá el estado de membresía "Activo" de inmediato.\n- Se le revocará el acceso premium a rutinas, reservas y check-ins en la app móvil.\n- El estado de la suscripción pasará a ser "cancelled".')) {
+                                adminService.updateSubscription(sub.user_id, 'cancelled').then(() => loadSubscriptions());
+                              }
+                            }}
+                            className="p-2 text-red-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
+                            title="Cancelar membresía de forma permanente"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </div>
                     </td>
                     <td className="px-8 py-6">
@@ -234,6 +299,119 @@ export function Subscriptions() {
           </div>
         </div>
       )}
+
+      <AnimatePresence>
+        {isEditModalOpen && selectedSubscriptionForEdit && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsEditModalOpen(false)}
+              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+            />
+            
+            {/* Modal Content */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="relative w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-[2.5rem] overflow-hidden shadow-2xl z-10"
+            >
+              <div className="p-8 space-y-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xl font-black text-white italic uppercase tracking-tighter">Editar Membresía</h3>
+                    <p className="text-xs text-zinc-500 font-medium">Modificar vigencia o detalles financieros</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditModalOpen(false)}
+                    className="p-3 bg-zinc-950/40 hover:bg-zinc-850 border border-white/5 text-zinc-400 hover:text-white rounded-2xl transition-all"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="bg-zinc-950/30 p-4 border border-white/5 rounded-2xl space-y-1">
+                  <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Atleta</p>
+                  <p className="text-sm font-black text-white">{selectedSubscriptionForEdit.profiles?.full_name}</p>
+                  <p className="text-xs text-zinc-400 font-mono">{selectedSubscriptionForEdit.profiles?.email}</p>
+                </div>
+
+                <form onSubmit={handleSaveEditSubscription} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">Fecha de Inicio *</label>
+                    <input
+                      required
+                      type="date"
+                      value={editStartDate}
+                      onChange={(e) => setEditStartDate(e.target.value)}
+                      className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">Fecha de Vencimiento *</label>
+                    <input
+                      required
+                      type="date"
+                      value={editEndDate}
+                      onChange={(e) => setEditEndDate(e.target.value)}
+                      className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">Monto Pagado ($) *</label>
+                    <input
+                      required
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={editAmount}
+                      onChange={(e) => setEditAmount(e.target.value)}
+                      className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">Estado de Membresía</label>
+                    <select
+                      value={editStatus}
+                      onChange={(e) => setEditStatus(e.target.value)}
+                      className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
+                    >
+                      <option value="active">Activa</option>
+                      <option value="trialing">Período de Prueba</option>
+                      <option value="expired">Expirada / Vencida</option>
+                      <option value="cancelled">Cancelada</option>
+                    </select>
+                  </div>
+
+                  <div className="flex gap-3 pt-4">
+                    <button
+                      type="submit"
+                      disabled={isSavingEdit}
+                      className="flex-1 bg-lime-400 text-black py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-lime-300 transition-all hover:scale-[1.02] active:scale-95 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isSavingEdit ? 'Guardando...' : 'Guardar Cambios'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditModalOpen(false)}
+                      className="w-1/3 bg-zinc-800 text-white py-4 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-700 transition-all active:scale-95 cursor-pointer"
+                    >
+                      Cerrar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

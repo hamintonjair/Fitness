@@ -119,7 +119,8 @@ export function Store() {
     weight_lb: '',
     scoops_per_lb: '15',
     supplement_type: 'proteina', // 'proteina' | 'creatina_pre'
-    presentation_preset: '' // '300g' | '310g' | '360g' | '1lb' | '2lb' | '5lb' | '10lb' | 'custom'
+    presentation_preset: '', // '300g' | '310g' | '360g' | '1lb' | '2lb' | '5lb' | '10lb' | 'custom'
+    custom_unit: 'LB'
   });
   
   // Outstanding Tabs State (Grouped pending sales)
@@ -168,7 +169,8 @@ export function Store() {
         }));
         setRegisterHistory(mappedHistory);
         
-        const openSession = await adminService.getCurrentOpenSession();
+        const openedByUser = profile?.full_name || user?.email || 'Administración';
+        const openSession = await adminService.getCurrentOpenSession(openedByUser);
         if (openSession) {
           setRegisterSession({
             ...openSession,
@@ -180,6 +182,15 @@ export function Store() {
             notes: openSession.notes,
             actualCash: openSession.actual_balance || openSession.opening_balance
           });
+        } else {
+          setRegisterSession({
+            isOpen: false,
+            openedAt: null,
+            closedAt: null,
+            openedBy: 'Recepcionista/Admin',
+            openingBalance: 0,
+            notes: '',
+          });
         }
       } catch (err) {
         console.error('Error loading arqueo data:', err);
@@ -188,7 +199,7 @@ export function Store() {
       }
     };
     loadArqueoData();
-  }, []);
+  }, [profile, user]);
 
   const [openingBalanceInput, setOpeningBalanceInput] = useState<string>('50000');
   const [actualCashInput, setActualCashInput] = useState<string>('');
@@ -696,7 +707,8 @@ export function Store() {
       weight_lb: '',
       scoops_per_lb: '15',
       supplement_type: 'proteina',
-      presentation_preset: ''
+      presentation_preset: '',
+      custom_unit: 'LB'
     });
     setIsEditingProduct(false);
     setEditingProductData(null);
@@ -704,6 +716,10 @@ export function Store() {
   };
 
   const handleOpenEditProduct = (product: any) => {
+    const isCustomG = product.presentation_preset === 'custom_g';
+    const isCustomLb = product.presentation_preset === 'custom_lb';
+    const isCustom = product.presentation_preset === 'custom' || isCustomG || isCustomLb;
+    
     setProductForm({
       name: product.name,
       description: product.description || '',
@@ -714,7 +730,8 @@ export function Store() {
       weight_lb: product.weight_lb?.toString() || '',
       scoops_per_lb: product.scoops_per_lb?.toString() || '15',
       supplement_type: product.supplement_type || 'proteina',
-      presentation_preset: product.presentation_preset || ''
+      presentation_preset: isCustom ? 'custom' : (product.presentation_preset || ''),
+      custom_unit: isCustomG ? 'G' : 'LB'
     });
     setIsEditingProduct(true);
     setEditingProductData(product);
@@ -740,7 +757,9 @@ export function Store() {
           weight_lb: parseFloat(productForm.weight_lb) || 0,
           scoops_per_lb: parseInt(productForm.scoops_per_lb) || 1,
           supplement_type: productForm.supplement_type,
-          presentation_preset: productForm.presentation_preset
+          presentation_preset: productForm.presentation_preset === 'custom'
+            ? (productForm.custom_unit === 'G' ? 'custom_g' : 'custom_lb')
+            : productForm.presentation_preset
         } : {})
       };
 
@@ -810,15 +829,22 @@ export function Store() {
 
   const storeStats = getStoreStatsSummary();
 
-  const calculatePortions = (preset: string, type: string, customWeight?: string) => {
+  const calculatePortions = (preset: string, type: string, customWeight?: string, customUnit?: string) => {
     if (!preset) return productForm.stock;
     
     if (preset === 'custom') {
       const weightStr = customWeight !== undefined ? customWeight : productForm.weight_lb;
       const weight = parseFloat(weightStr);
       if (isNaN(weight) || weight <= 0) return productForm.stock;
-      const factor = type === 'proteina' ? 15 : 90;
-      return Math.round(weight * factor).toString();
+      
+      const unit = customUnit !== undefined ? customUnit : (productForm.custom_unit || 'LB');
+      if (unit === 'G') {
+        const factor = type === 'proteina' ? 30 : 5;
+        return Math.round(weight / factor).toString();
+      } else {
+        const factor = type === 'proteina' ? 15 : 90;
+        return Math.round(weight * factor).toString();
+      }
     }
     
     // servings per preset (standard approximation)
@@ -2583,32 +2609,56 @@ export function Store() {
                       </div>
 
                       {productForm.presentation_preset === 'custom' && (
-                        <div className="space-y-1.5">
-                          <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">
-                            Peso / Cantidad Personalizada (LB) *
-                          </label>
-                          <div className="relative">
-                            <input
-                              required
-                              type="number"
-                              min="0"
-                              step="0.01"
-                              placeholder="Ej: 3.8"
-                              value={productForm.weight_lb}
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="space-y-1.5">
+                            <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">
+                              Unidad de Medida
+                            </label>
+                            <select
+                              value={productForm.custom_unit || 'LB'}
                               onChange={(e) => {
-                                const customW = e.target.value;
-                                const calcStock = calculatePortions('custom', productForm.supplement_type, customW);
+                                const unit = e.target.value;
+                                const calcStock = calculatePortions('custom', productForm.supplement_type, productForm.weight_lb, unit);
                                 setProductForm({
                                   ...productForm,
-                                  weight_lb: customW,
+                                  custom_unit: unit,
                                   stock: calcStock
                                 });
                               }}
-                              className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs pr-12"
-                            />
-                            <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-zinc-500 uppercase tracking-widest">
-                              LB
-                            </span>
+                              className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
+                            >
+                              <option value="LB">Libras (LB)</option>
+                              <option value="G">Gramos (G)</option>
+                            </select>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">
+                              Peso / Cantidad Personalizada *
+                            </label>
+                            <div className="relative">
+                              <input
+                                required
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                placeholder={productForm.custom_unit === 'G' ? 'Ej: 300' : 'Ej: 3.8'}
+                                value={productForm.weight_lb}
+                                onChange={(e) => {
+                                  const customW = e.target.value;
+                                  const calcStock = calculatePortions('custom', productForm.supplement_type, customW, productForm.custom_unit || 'LB');
+                                  setProductForm({
+                                    ...productForm,
+                                    weight_lb: customW,
+                                    stock: calcStock
+                                  });
+                                }}
+                                className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs pr-12"
+                              />
+                              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black text-zinc-500 uppercase tracking-widest">
+                                {productForm.custom_unit || 'LB'}
+                              </span>
+                            </div>
                           </div>
                         </div>
                       )}
