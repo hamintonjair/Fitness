@@ -16,7 +16,9 @@ import {
   Info,
   Dumbbell,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Lock,
+  Unlock
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useAuthStore } from '../../store/useAuthStore';
@@ -52,6 +54,7 @@ export function Dashboard() {
   const [historicalData, setHistoricalData] = useState<any[]>([]);
   const [recentActivity, setRecentActivity] = useState<any[]>([]);
   const [recentCheckins, setRecentCheckins] = useState<any[]>([]);
+  const [openSession, setOpenSession] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [chartMode, setChartMode] = useState<'both' | 'comparison'>('both');
   const [selectedActivityFilter, setSelectedActivityFilter] = useState<'all' | 'workouts' | 'sales'>('all');
@@ -71,11 +74,12 @@ export function Dashboard() {
     async function loadDashboardData() {
       setLoading(true);
       try {
-        const [statsData, histData, activityData, checkinData] = await Promise.all([
+        const [statsData, histData, activityData, checkinData, openSessionData] = await Promise.all([
           adminService.getAdminStats(),
           adminService.getHistoricalStats(),
           adminService.getRecentActivity(),
-          adminService.getRecentCheckins()
+          adminService.getRecentCheckins(),
+          adminService.getCurrentOpenSession()
         ]);
         
         // Merge with stats state safely
@@ -87,6 +91,7 @@ export function Dashboard() {
         setHistoricalData(histData);
         setRecentActivity(activityData);
         setRecentCheckins(checkinData);
+        setOpenSession(openSessionData);
       } catch (error) {
         console.error('Error al cargar datos del tablero administrativo:', error);
       } finally {
@@ -208,6 +213,62 @@ export function Dashboard() {
           ÚLTIMA ACTUALIZACIÓN: {new Date().toLocaleTimeString('es-CO')}
         </div>
       </div>
+
+      {/* 💵 ESTADO DE CAJA REGISTRADORA (Arqueo) */}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full"
+      >
+        {loading ? (
+          <div className="h-20 bg-zinc-900/50 border border-zinc-800 rounded-[2rem] animate-pulse" />
+        ) : openSession ? (
+          <div className="bg-lime-400/5 border border-lime-400/20 p-5 rounded-[2rem] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 shadow-lg shadow-lime-400/5">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-lime-400/10 flex items-center justify-center border border-lime-400/20 text-lime-400 shrink-0">
+                <Unlock className="w-5 h-5 animate-pulse" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-lime-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-lime-400"></span>
+                  </span>
+                  <p className="text-xs font-black text-white uppercase tracking-wider">Caja Abierta y Activa</p>
+                </div>
+                <p className="text-xs text-zinc-400 mt-1">
+                  Iniciada por <span className="font-bold text-zinc-300">{openSession.opened_by}</span> el{' '}
+                  <span className="font-mono text-zinc-300">{new Date(openSession.opened_at).toLocaleDateString('es-CO')}</span> a las{' '}
+                  <span className="font-mono text-zinc-300">{new Date(openSession.opened_at).toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}</span>
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-col sm:items-end gap-1 shrink-0">
+              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Monto Inicial en Caja</span>
+              <span className="text-sm font-black text-lime-400">{formatCurrency(openSession.opening_balance)}</span>
+            </div>
+          </div>
+        ) : (
+          <div className="bg-zinc-950/40 border border-zinc-900 px-6 py-5 rounded-[2rem] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 rounded-2xl bg-zinc-900 flex items-center justify-center border border-zinc-800 text-zinc-500 shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xs font-black text-zinc-400 uppercase tracking-wider">No hay cajas abiertas</p>
+                <p className="text-xs text-zinc-500 mt-1">
+                  Para procesar ventas, renovaciones o activaciones de membresías, debes abrir la caja registradora en el módulo de <span className="font-bold text-zinc-400">Tienda (Arqueo)</span>.
+                </p>
+              </div>
+            </div>
+            <div className="shrink-0 self-start sm:self-center">
+              <span className="inline-flex bg-zinc-900 border border-zinc-800 px-3 py-1.5 rounded-xl text-[10px] font-black uppercase text-zinc-500 tracking-wider">
+                Cerrada
+              </span>
+            </div>
+          </div>
+        )}
+      </motion.div>
 
       {/* Grid de Stats Bento Style */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
