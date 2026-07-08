@@ -1820,25 +1820,25 @@ export function Store() {
                       <div className="bg-zinc-955/30 bg-zinc-950 border border-zinc-800/80 p-4 rounded-2xl flex flex-col justify-between">
                         <p className="text-[9px] font-black uppercase tracking-wider text-zinc-500">Saldo Inicial (Base)</p>
                         <p className="text-base font-mono font-black text-white mt-1">
-                          ${registerSession.openingBalance.toLocaleString()}
+                          {`$${(Number(registerSession.openingBalance) || 0).toLocaleString('es-CO')}`}
                         </p>
                       </div>
                       <div className="bg-zinc-955/30 bg-zinc-950 border border-zinc-800/80 p-4 rounded-2xl flex flex-col justify-between">
                         <p className="text-[9px] font-black uppercase tracking-wider text-lime-500">Ventas Efectivo (+)</p>
                         <p className="text-base font-mono font-black text-lime-400 mt-1">
-                          ${getSessionInflows().cash.toLocaleString()}
+                          {`$${(Number(getSessionInflows().cash) || 0).toLocaleString('es-CO')}`}
                         </p>
                       </div>
                       <div className="bg-zinc-955/30 bg-zinc-950 border border-zinc-800/80 p-4 rounded-2xl flex flex-col justify-between">
                         <p className="text-[9px] font-black uppercase tracking-wider text-cyan-500">Ventas Transferencia</p>
                         <p className="text-base font-mono font-black text-cyan-400 mt-1">
-                          ${getSessionInflows().transfer.toLocaleString()}
+                          {`$${(Number(getSessionInflows().transfer) || 0).toLocaleString('es-CO')}`}
                         </p>
                       </div>
                       <div className="bg-zinc-950 border border-zinc-800 p-4 rounded-2xl flex flex-col justify-between shadow-lg shadow-black/40">
                         <p className="text-[9px] font-black uppercase tracking-wider text-zinc-400">Total Efectivo Esperado (=)</p>
                         <p className="text-base font-mono font-black text-white mt-1">
-                          ${(registerSession.openingBalance + getSessionInflows().cash).toLocaleString()}
+                          {`$${((Number(registerSession.openingBalance) || 0) + (Number(getSessionInflows().cash) || 0).valueOf()).toLocaleString('es-CO')}`}
                         </p>
                       </div>
                     </div>
@@ -1915,8 +1915,8 @@ export function Store() {
                               );
                             }
 
-                            const inflowsCash = getSessionInflows().cash;
-                            const expected = registerSession.openingBalance + inflowsCash;
+                            const inflowsCash = Number(getSessionInflows()?.cash) || 0;
+                            const expected = (Number(registerSession?.openingBalance) || 0) + inflowsCash;
                             const counted = Number(actualCashInput) || 0;
                             const diff = counted - expected;
                             
@@ -1927,8 +1927,8 @@ export function Store() {
                                     <AlertCircle className="w-3.5 h-3.5" />
                                     FALTANTE DE CAJA
                                   </div>
-                                  <p className="text-3xl font-mono font-black text-red-400">
-                                    -${Math.abs(diff).toLocaleString()}
+                                  <p className="text-3xl font-mono font-black text-red-400 notranslate" translate="no">
+                                    {`-$${Math.abs(diff).toLocaleString('es-CO')}`}
                                   </p>
                                   <p className="text-[11px] text-zinc-500">
                                     El dinero contado es menor que el esperado. Por favor revise si hubo egresos o retiros no registrados durante el turno.
@@ -1942,8 +1942,8 @@ export function Store() {
                                     <AlertCircle className="w-3.5 h-3.5" />
                                     SOBRANTE DE CAJA
                                   </div>
-                                  <p className="text-3xl font-mono font-black text-amber-400">
-                                    +${diff.toLocaleString()}
+                                  <p className="text-3xl font-mono font-black text-amber-400 notranslate" translate="no">
+                                    {`+$${diff.toLocaleString('es-CO')}`}
                                   </p>
                                   <p className="text-[11px] text-zinc-500">
                                     El dinero contado excede el esperado en el sistema. Revise si hay pagos no declarados o cambio sobrante olvidado.
@@ -1957,8 +1957,8 @@ export function Store() {
                                     <CheckCircle2 className="w-3.5 h-3.5" />
                                     CAJA CUADRADA PERFECTA
                                   </div>
-                                  <p className="text-3xl font-mono font-black text-lime-400">
-                                    $0
+                                  <p className="text-3xl font-mono font-black text-lime-400 notranslate" translate="no">
+                                    {`$0`}
                                   </p>
                                   <p className="text-[11px] text-zinc-500">
                                     ¡Excelente! El efectivo reportado coincide exactamente con las sumas iniciales y las ventas del gimnasio.
