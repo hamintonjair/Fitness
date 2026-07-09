@@ -1656,12 +1656,14 @@ export function Store() {
                                   >
                                     <Edit className="w-4 h-4" />
                                   </button>
-                                  <button
-                                    onClick={() => handleDeleteProduct(p)}
-                                    className="p-2 bg-red-500/5 hover:bg-red-500/15 text-red-500 hover:text-red-400 rounded-xl transition-all cursor-pointer"
-                                  >
-                                    <Trash2 className="w-4 h-4 text-red-400" />
-                                  </button>
+                                  {profile?.role === 'admin' && (
+                                    <button
+                                      onClick={() => handleDeleteProduct(p)}
+                                      className="p-2 bg-red-500/5 hover:bg-red-500/15 text-red-500 hover:text-red-400 rounded-xl transition-all cursor-pointer"
+                                    >
+                                      <Trash2 className="w-4 h-4 text-red-400" />
+                                    </button>
+                                  )}
                                 </div>
                               </td>
                             </tr>
