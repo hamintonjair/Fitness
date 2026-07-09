@@ -5,7 +5,7 @@ import { metricsService, BodyMetric } from '../../services/metricsService';
 import { settingsService } from '../../services/settingsService';
 import { routineService } from '../../services/routineService';
 import { billingService, Payment, Subscription } from '../../services/billingService';
-import { User, Settings, TrendingUp, Calendar, Plus, Scale, Target, Activity, CreditCard, ChevronRight, AlertTriangle, LogOut, Check, X, Clock, Flame, HelpCircle, ClipboardList, Sun, Moon } from 'lucide-react';
+import { User, Settings, TrendingUp, Calendar, Plus, Scale, Target, Activity, CreditCard, ChevronRight, AlertTriangle, LogOut, Check, X, Clock, Flame, HelpCircle, ClipboardList, Sun, Moon, ShoppingBag, Receipt } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { LineChart, Line, ResponsiveContainer, YAxis, Tooltip, XAxis } from 'recharts';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -549,6 +549,32 @@ export function Profile() {
             <ChevronRight className="w-5 h-5 text-zinc-700" />
           </button>
         )}
+
+        <button 
+          onClick={() => navigate('/mobile/store')}
+          className="w-full flex items-center justify-between p-6 hover:bg-zinc-800/50 transition-colors border-b border-zinc-800"
+        >
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 bg-zinc-950 rounded-xl flex items-center justify-center border border-zinc-800">
+              <ShoppingBag className="w-5 h-5 text-zinc-600" />
+            </div>
+            <span className="font-bold text-sm text-zinc-200">Tienda Virtual</span>
+          </div>
+          <ChevronRight className="w-5 h-5 text-zinc-700" />
+        </button>
+
+        <button 
+          onClick={() => navigate('/mobile/purchases')}
+          className="w-full flex items-center justify-between p-6 hover:bg-zinc-800/50 transition-colors border-b border-zinc-800"
+        >
+          <div className="flex items-center gap-4">
+            <div className="w-10 h-10 bg-zinc-950 rounded-xl flex items-center justify-center border border-zinc-800">
+              <Receipt className="w-5 h-5 text-zinc-600" />
+            </div>
+            <span className="font-bold text-sm text-zinc-200">Mis Compras</span>
+          </div>
+          <ChevronRight className="w-5 h-5 text-zinc-700" />
+        </button>
 
         <button 
           onClick={() => navigate('/mobile/help')}

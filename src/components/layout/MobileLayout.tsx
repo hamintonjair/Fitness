@@ -151,7 +151,7 @@ export function MobileLayout() {
       element: <Users className="w-4 h-4" />,
       id: "coach",
     });
-  if (showStore && !isParticular)
+  if (showStore)
     allLinks.push({
       to: "/mobile/store",
       element: <ShoppingBag className="w-4 h-4" />,
@@ -163,7 +163,7 @@ export function MobileLayout() {
     element: <Calendar className="w-4 h-4" />,
     id: "history",
   });
-  if (!isParticular) {
+  if (showStore) {
     allLinks.push({
       to: "/mobile/purchases",
       element: <Receipt className="w-4 h-4" />,

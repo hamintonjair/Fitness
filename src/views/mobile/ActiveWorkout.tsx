@@ -421,6 +421,46 @@ export function ActiveWorkout() {
     };
   }, [isActive, isSessionReady, showCancelModal, isPaused, incrementElapsed]);
 
+  // Prevent device screen from dimming/sleeping during active workout
+  useEffect(() => {
+    let wakeLock: any = null;
+
+    async function requestWakeLock() {
+      if ('wakeLock' in navigator) {
+        try {
+          wakeLock = await (navigator as any).wakeLock.request('screen');
+          console.log('Screen Wake Lock acquired successfully');
+        } catch (err: any) {
+          console.warn(`Screen Wake Lock request failed: ${err.name}, ${err.message}`);
+        }
+      }
+    }
+
+    if (isActive && isSessionReady && !isPaused) {
+      requestWakeLock();
+    }
+
+    const handleVisibility = () => {
+      if (wakeLock !== null && document.visibilityState === 'visible' && isActive && isSessionReady && !isPaused) {
+        requestWakeLock();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (wakeLock) {
+        wakeLock.release().then(() => {
+          wakeLock = null;
+          console.log('Screen Wake Lock released');
+        }).catch((err: any) => {
+          console.error('Error releasing screen wake lock:', err);
+        });
+      }
+    };
+  }, [isActive, isSessionReady, isPaused]);
+
   useEffect(() => {
     let timer: NodeJS.Timeout;
     if (activeTimerSet && restTimeLeft > 0 && !isPaused) {

@@ -819,29 +819,25 @@ export default function App() {
                             >
                               <div className="bg-zinc-950/50 p-4 rounded-2xl border border-zinc-800/80 space-y-3 mt-1.5 text-left">
                                 <p className="font-black text-lime-400 text-center uppercase tracking-widest text-[9px] italic flex items-center justify-center gap-1">
-                                  ⚡ Novedades de la Versión 1.2.0 (APKPURE & Directa)
+                                  ⚡ Novedades de la Versión 1.3.0 (APKPURE & Directa)
                                 </p>
                                 
                                 <ul className="space-y-2 text-zinc-400 text-[10px] font-medium">
                                   <li className="flex gap-2">
                                     <span className="text-lime-400 font-black">•</span>
-                                    <span><strong className="text-zinc-200">Sincronización en Tiempo Real:</strong> Tus rutinas, asistencias, pagos y consumos se sincronizan al instante en segundo plano.</span>
+                                    <span><strong className="text-zinc-200">Pantalla Siempre Encendida:</strong> El temporizador mantiene la luz del dispositivo activa para evitar que se apague o atenúe durante el entrenamiento.</span>
                                   </li>
                                   <li className="flex gap-2">
                                     <span className="text-lime-400 font-black">•</span>
-                                    <span><strong className="text-zinc-200">Módulo de Cafetería & Tienda:</strong> Compra suplementos, bebidas y snacks directamente desde la app móvil. Puedes revisar tu historial de compras y deudas de forma instantánea.</span>
+                                    <span><strong className="text-zinc-200">Tienda Virtual y Compras en Perfil:</strong> Accede de forma directa a la Tienda Virtual y consulta tus compras anteriores de forma rápida directamente desde el perfil.</span>
                                   </li>
                                   <li className="flex gap-2">
                                     <span className="text-lime-400 font-black">•</span>
-                                    <span><strong className="text-zinc-200">Entrenador Virtual & Cronómetro:</strong> Ejecuta rutinas asignadas, marca series completadas y utiliza el temporizador integrado para optimizar tus descansos.</span>
+                                    <span><strong className="text-zinc-200">Sincronización de Rutinas y Pagos:</strong> Sincroniza al instante tus rutinas, asistencias, membresías y consumos en segundo plano.</span>
                                   </li>
                                   <li className="flex gap-2">
                                     <span className="text-lime-400 font-black">•</span>
-                                    <span><strong className="text-zinc-200">Seguimiento de Membresía:</strong> Consulta los días restantes de tu plan, fecha de corte y recibe avisos antes de que expire.</span>
-                                  </li>
-                                  <li className="flex gap-2">
-                                    <span className="text-lime-400 font-black">•</span>
-                                    <span><strong className="text-zinc-200">Rendimiento Optimizado:</strong> Menor consumo de batería, carga ultra-rápida y diseño responsive adaptado a cualquier pantalla Android.</span>
+                                    <span><strong className="text-zinc-200">Rendimiento Optimizado:</strong> Menor consumo de batería, carga ultra-rápida y diseño adaptado a cualquier pantalla de dispositivo móvil.</span>
                                   </li>
                                 </ul>
                                 

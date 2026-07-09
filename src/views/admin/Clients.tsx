@@ -4,7 +4,7 @@ import { settingsService } from '../../services/settingsService';
 import { useToastStore } from '../../store/useToastStore';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../store/useAuthStore';
-import { User, MoreHorizontal, CheckCircle2, Search, XCircle, ChevronRight, Dumbbell, Plus, X, Edit, Trash2, UserPlus, ShieldCheck, CreditCard, DollarSign, Target, UserCheck, Phone, Cake, Eye, Calendar, AlertTriangle } from 'lucide-react';
+import { User, MoreHorizontal, CheckCircle2, Search, XCircle, ChevronRight, Dumbbell, Plus, X, Edit, Trash2, UserPlus, ShieldCheck, CreditCard, DollarSign, Target, UserCheck, Phone, Cake, Eye, Calendar, AlertTriangle, Upload, Camera } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export function Clients() {
@@ -320,6 +320,63 @@ export function Clients() {
     } finally {
       setIsSubmitting(false);
     }
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast('Por favor, selecciona un archivo de imagen válido', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        // Máximo 400px de ancho o alto para optimizar el almacenamiento base64
+        const MAX_WIDTH = 400;
+        const MAX_HEIGHT = 400;
+
+        if (width > MAX_WIDTH || height > MAX_HEIGHT) {
+          if (width > height) {
+            if (width > MAX_WIDTH) {
+              height *= MAX_WIDTH / width;
+              width = MAX_WIDTH;
+            }
+          } else {
+            if (height > MAX_HEIGHT) {
+              width *= MAX_HEIGHT / height;
+              height = MAX_HEIGHT;
+            }
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          
+          // Comprimimos la imagen como JPEG a calidad 0.75 para que sea ultra ligera
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.75);
+          
+          setNewClient(prev => ({ ...prev, avatar_url: compressedDataUrl }));
+          toast('Foto cargada y optimizada correctamente', 'success');
+        } else {
+          // Fallback si no hay contexto canvas
+          setNewClient(prev => ({ ...prev, avatar_url: event.target?.result as string }));
+        }
+      };
+      img.src = event.target?.result as string;
+    };
+    reader.readAsDataURL(file);
   };
 
   const resetForm = () => {
@@ -875,6 +932,17 @@ export function Clients() {
                   <div className="space-y-2">
                     <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Seleccionar Foto de Perfil</label>
                     <div className="flex flex-wrap gap-2 p-2 bg-zinc-950 rounded-2xl border border-zinc-800">
+                      {/* Upload Button */}
+                      <label className="relative w-11 h-11 rounded-xl border-2 border-dashed border-zinc-850 hover:border-lime-400 bg-zinc-900/50 flex items-center justify-center transition-all cursor-pointer hover:scale-105 active:scale-95 group" title="Subir Foto de Perfil">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageUpload}
+                          className="hidden"
+                        />
+                        <Upload className="w-4 h-4 text-zinc-500 group-hover:text-lime-400 transition-colors" />
+                      </label>
+
                       {['https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&h=200&fit=crop',
                         'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop',
                         'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop',
@@ -899,6 +967,31 @@ export function Clients() {
                           )}
                         </button>
                       ))}
+
+                      {/* Custom uploaded image preview */}
+                      {newClient.avatar_url && !['https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=200&h=200&fit=crop',
+                        'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=200&h=200&fit=crop',
+                        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200&h=200&fit=crop',
+                        'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=200&h=200&fit=crop',
+                        'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=200&h=200&fit=crop',
+                        'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=200&h=200&fit=crop'].includes(newClient.avatar_url) && (
+                        <button
+                          type="button"
+                          onClick={() => setNewClient({...newClient, avatar_url: newClient.avatar_url})}
+                          className={`relative w-11 h-11 rounded-xl overflow-hidden border-2 transition-all hover:scale-105 active:scale-95 ${
+                            newClient.avatar_url 
+                              ? 'border-lime-400 scale-105 shadow-lg shadow-lime-400/20' 
+                              : 'border-transparent opacity-50 hover:opacity-100'
+                          }`}
+                          title="Foto de Perfil Subida"
+                        >
+                          <img src={newClient.avatar_url} alt="" className="w-full h-full object-cover" />
+                          <div className="absolute inset-0 bg-lime-400/20 flex items-center justify-center">
+                            <Camera className="w-4 h-4 text-lime-400" />
+                          </div>
+                        </button>
+                      )}
+
                       <button
                         type="button"
                         onClick={() => setNewClient({...newClient, avatar_url: ''})}

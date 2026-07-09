@@ -230,7 +230,7 @@ export function Settings() {
 
       const snapshot = {
         timestamp: new Date().toISOString(),
-        version: '1.2.0',
+        version: '1.3.0',
         gym_name: settings.gym_name || 'GYM',
         data: {
           profiles,
