@@ -233,7 +233,20 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
--- Función de borrado
+-- Función de borrado por el propio usuario (borra de auth.users y en cascada de profiles)
+CREATE OR REPLACE FUNCTION public.delete_own_account()
+RETURNS void AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Usuario no autenticado';
+  END IF;
+  
+  -- Borra de auth.users (lo que elimina por CASCADE en public.profiles y demás tablas)
+  DELETE FROM auth.users WHERE id = auth.uid();
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
+
+-- Función de borrado por administrador
 DROP FUNCTION IF EXISTS public.admin_delete_user(UUID);
 CREATE OR REPLACE FUNCTION public.admin_delete_user(target_id UUID)
 RETURNS BOOLEAN AS $$
@@ -242,6 +255,7 @@ BEGIN
     RAISE EXCEPTION 'Solo administradores pueden borrar usuarios';
   END IF;
 
+  DELETE FROM auth.users WHERE id = target_id;
   DELETE FROM public.profiles WHERE id = target_id;
   RETURN TRUE;
 END;

@@ -317,23 +317,27 @@ export const useAuthStore = create<AuthState>()(
         if (!user) return;
 
         try {
-          // Intentar llamar al RPC (solo funcionará si el usuario tiene permisos o el RPC es security definer)
-          const { error: rpcError } = await supabase.rpc('admin_delete_user', {
-            target_id: user.id
-          });
+          // Intenta eliminar de auth.users y profiles vía RPC 'delete_own_account'
+          const { error: rpcError } = await supabase.rpc('delete_own_account');
 
           if (rpcError) {
-            console.warn('Procediendo con borrado de perfil y salida forzosa:', rpcError.message);
-            // Si el RPC falla (esperado por falta de permisos), intentamos borrar el perfil
-            await supabase
-              .from('profiles')
-              .delete()
-              .eq('id', user.id);
+            // Si no existe 'delete_own_account', intenta el RPC de admin
+            const { error: adminRpcError } = await supabase.rpc('admin_delete_user', {
+              target_id: user.id
+            });
+
+            if (adminRpcError) {
+              console.warn('Procediendo con borrado de perfil y salida forzosa:', adminRpcError.message);
+              // Como último recurso elimina la fila de 'profiles'
+              await supabase
+                .from('profiles')
+                .delete()
+                .eq('id', user.id);
+            }
           }
         } catch (e) {
           console.error('Error durante el proceso de eliminación:', e);
         } finally {
-          // Siempre cerramos la sesión localmente para asegurar que el usuario salga
           await get().signOut();
         }
       }
