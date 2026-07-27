@@ -697,28 +697,40 @@ export function Settings() {
 
                       {/* ESTILO DE FONDO DE PANTALLA */}
                       <div className="space-y-4 pt-4 border-t border-zinc-800/60 mt-4">
-                        <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 ml-1">Efecto / Estilo de Fondo (Portal & App)</label>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 ml-1">Efecto / Estilo de Fondo (Portal & App)</label>
+                          <p className="text-[11px] text-zinc-400 mt-0.5 ml-1">Selecciona la atmósfera visual que tendrá toda la interfaz del sistema.</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                           {[
-                            { value: 'pure_black', name: 'Negro Profundo', desc: 'Fondo negro OLED minimalista y sobrio' },
-                            { value: 'coal_vignette', name: 'Carbono Atenuado', desc: 'Sombreado grafito con viñeta radial' },
-                            { value: 'brand_glow', name: 'Gradiente Radial', desc: 'Aura sutil con el color de tu marca' },
-                            { value: 'brand_aurora', name: 'Aurora Luminosa', desc: 'Brillos cruzados de marca institucional' },
+                            { value: 'pure_black', name: 'Negro Profundo', desc: 'Negro OLED sobrio', preview: 'bg-black border-zinc-800' },
+                            { value: 'coal_vignette', name: 'Carbono Atenuado', desc: 'Grafito con viñeta', preview: 'bg-gradient-to-r from-zinc-800 to-black border-zinc-700' },
+                            { value: 'brand_glow', name: 'Resplandor Marca', desc: 'Aura con color primario', preview: 'bg-gradient-to-br from-lime-900/50 to-black border-lime-500/40' },
+                            { value: 'brand_aurora', name: 'Aurora Vibrante', desc: 'Brillos cruzados', preview: 'bg-gradient-to-r from-lime-900/40 via-emerald-950 to-black border-lime-400/40' },
+                            { value: 'ocean_deep', name: 'Océano Nocturno', desc: 'Azul marino & cian', preview: 'bg-gradient-to-br from-blue-900/60 via-slate-950 to-cyan-950 border-cyan-500/40' },
+                            { value: 'cyber_violet', name: 'Neón Cyberpunk', desc: 'Violeta neón & púrpura', preview: 'bg-gradient-to-br from-purple-900/60 via-zinc-950 to-fuchsia-950 border-purple-500/40' },
+                            { value: 'amber_sunset', name: 'Puesta de Sol', desc: 'Cálido ámbar & bronce', preview: 'bg-gradient-to-br from-amber-900/60 via-zinc-950 to-orange-950 border-amber-500/40' },
+                            { value: 'bio_emerald', name: 'Esmeralda Bio', desc: 'Verde fresco & menta', preview: 'bg-gradient-to-br from-emerald-900/60 via-zinc-950 to-teal-950 border-emerald-500/40' },
+                            { value: 'slate_clean', name: 'Gris Grafito Clean', desc: 'Gris moderno elegante', preview: 'bg-gradient-to-br from-slate-800 to-slate-950 border-slate-600' },
                           ].map((themeOpt) => (
                             <button
                               key={themeOpt.value}
                               type="button"
                               onClick={() => setConfig({...config, background_style: themeOpt.value})}
-                              className={`p-3.5 rounded-2xl text-left border transition-all flex flex-col justify-between h-20 ${
+                              className={`p-3.5 rounded-2xl text-left border transition-all flex flex-col justify-between h-24 relative overflow-hidden group cursor-pointer ${
                                 config.background_style === themeOpt.value
-                                  ? 'bg-zinc-800/80 border-lime-400 ring-2 ring-lime-400/25'
-                                  : 'bg-zinc-950/40 border-zinc-800 hover:bg-zinc-900/60 hover:border-zinc-700'
+                                  ? 'bg-zinc-800/90 border-lime-400 ring-2 ring-lime-400/30'
+                                  : 'bg-zinc-950/60 border-zinc-800 hover:bg-zinc-900/80 hover:border-zinc-700'
                               }`}
                             >
-                              <span className="text-[11px] font-black uppercase tracking-wider text-white">
-                                {themeOpt.name}
-                              </span>
-                              <span className="text-[9px] text-zinc-550 mt-1 leading-snug">
+                              <div className="flex items-center justify-between w-full">
+                                <span className="text-[11px] font-black uppercase tracking-wider text-white">
+                                  {themeOpt.name}
+                                </span>
+                                <div className={`w-4 h-4 rounded-full border ${themeOpt.preview} shadow-sm shrink-0`} />
+                              </div>
+                              <span className="text-[9px] text-zinc-400 mt-1 leading-snug">
                                 {themeOpt.desc}
                               </span>
                             </button>

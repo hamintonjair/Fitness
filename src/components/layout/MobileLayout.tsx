@@ -110,19 +110,41 @@ export function MobileLayout() {
   let bgClass = "bg-[#0c0c0e]";
   let bgInlineStyle: any = {};
 
-  if (settings?.background_style === "pure_black") {
+  const bgStyle = settings?.background_style || "brand_glow";
+
+  if (bgStyle === "pure_black") {
     bgClass = "bg-[#000000]";
-  } else if (settings?.background_style === "coal_vignette") {
+  } else if (bgStyle === "coal_vignette") {
     bgInlineStyle = {
       background: "radial-gradient(circle at center, #121215 0%, #000000 100%)",
     };
-  } else if (settings?.background_style === "brand_glow") {
+  } else if (bgStyle === "brand_glow") {
     bgInlineStyle = {
-      background: `radial-gradient(circle at 50% 100%, ${primaryColor}13 0%, #000000 85%)`,
+      background: `radial-gradient(circle at 50% 100%, ${primaryColor}22 0%, #000000 85%)`,
     };
-  } else if (settings?.background_style === "brand_aurora") {
+  } else if (bgStyle === "brand_aurora") {
     bgInlineStyle = {
-      background: `linear-gradient(180deg, ${primaryColor}06 0%, #000000 70%, ${primaryColor}0a 100%)`,
+      background: `radial-gradient(ellipse at top, ${primaryColor}22 0%, transparent 60%), radial-gradient(ellipse at bottom, ${primaryColor}18 0%, #000000 90%)`,
+    };
+  } else if (bgStyle === "ocean_deep") {
+    bgInlineStyle = {
+      background: 'radial-gradient(circle at 50% 0%, #0f172a 0%, #020617 75%, #000000 100%)'
+    };
+  } else if (bgStyle === "cyber_violet") {
+    bgInlineStyle = {
+      background: 'radial-gradient(circle at 50% 0%, #2e1065 0%, #090514 75%, #000000 100%)'
+    };
+  } else if (bgStyle === "amber_sunset") {
+    bgInlineStyle = {
+      background: 'radial-gradient(circle at 50% 0%, #451a03 0%, #0c0a09 75%, #000000 100%)'
+    };
+  } else if (bgStyle === "bio_emerald") {
+    bgInlineStyle = {
+      background: 'radial-gradient(circle at 50% 0%, #064e3b 0%, #022c22 75%, #000000 100%)'
+    };
+  } else if (bgStyle === "slate_clean") {
+    bgInlineStyle = {
+      background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)'
     };
   }
 

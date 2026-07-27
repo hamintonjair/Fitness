@@ -15,6 +15,7 @@ import {
   Coffee,
   PlusCircle,
   Receipt,
+  ChevronLeft,
   ChevronRight,
   X,
   Sparkles,
@@ -2474,55 +2475,33 @@ export function Store() {
 
                 {/* Pagination Controls for Sales */}
                 {totalSalesPages > 1 && (
-                  <div className="border-t border-zinc-850 bg-zinc-950/20 px-8 py-4 flex items-center justify-between gap-4">
-                    <div className="text-xs text-zinc-550 font-medium">
-                      Mostrando <span className="text-white font-bold">{Math.min(filteredSales.length, (historyPage - 1) * SALES_PAGE_SIZE + 1)}-{Math.min(filteredSales.length, historyPage * SALES_PAGE_SIZE)}</span> de <span className="text-white font-bold">{filteredSales.length}</span> ventas
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-8 py-5 bg-zinc-900 border-t border-zinc-850">
+                    <div className="text-xs text-zinc-400 font-medium">
+                      Mostrando <strong className="text-white font-mono">{((historyPage - 1) * SALES_PAGE_SIZE) + 1}</strong> - <strong className="text-white font-mono">{Math.min(historyPage * SALES_PAGE_SIZE, filteredSales.length)}</strong> de <strong className="text-white font-mono">{filteredSales.length}</strong> ventas
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
+                        onClick={() => setHistoryPage(prev => Math.max(prev - 1, 1))}
                         disabled={historyPage === 1}
-                        onClick={() => setHistoryPage(prev => Math.max(1, prev - 1))}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all border ${
-                          historyPage === 1
-                            ? 'bg-zinc-955 border-zinc-900 text-zinc-650 cursor-not-allowed'
-                            : 'bg-zinc-850/50 border-zinc-705 text-zinc-300 hover:text-white hover:bg-zinc-800 cursor-pointer'
-                        }`}
+                        className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
                       >
-                        Anterior
+                        <ChevronLeft className="w-4 h-4" />
+                        <span>Anterior</span>
                       </button>
 
-                      <div className="hidden sm:flex items-center gap-1.5">
-                        {Array.from({ length: totalSalesPages }).map((_, idx) => {
-                          const pIndex = idx + 1;
-                          return (
-                            <button
-                              key={pIndex}
-                              type="button"
-                              onClick={() => setHistoryPage(pIndex)}
-                              className={`w-8 h-8 rounded-xl text-xs font-mono font-bold transition-all ${
-                                historyPage === pIndex
-                                  ? 'bg-lime-400 text-black font-black'
-                                  : 'bg-zinc-900 text-zinc-400 hover:text-white hover:bg-zinc-800'
-                              }`}
-                            >
-                              {pIndex}
-                            </button>
-                          );
-                        })}
+                      <div className="flex items-center gap-1 px-2 text-xs font-mono font-bold text-zinc-400">
+                        Página <span className="text-white">{historyPage}</span> / {totalSalesPages}
                       </div>
 
                       <button
                         type="button"
+                        onClick={() => setHistoryPage(prev => Math.min(prev + 1, totalSalesPages))}
                         disabled={historyPage === totalSalesPages}
-                        onClick={() => setHistoryPage(prev => Math.min(totalSalesPages, prev + 1))}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all border ${
-                          historyPage === totalSalesPages
-                            ? 'bg-zinc-955 border-zinc-900 text-zinc-650 cursor-not-allowed'
-                            : 'bg-zinc-850/50 border-zinc-705 text-zinc-300 hover:text-white hover:bg-zinc-800 cursor-pointer'
-                        }`}
+                        className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
                       >
-                        Siguiente
+                        <span>Siguiente</span>
+                        <ChevronRight className="w-4 h-4" />
                       </button>
                     </div>
                   </div>

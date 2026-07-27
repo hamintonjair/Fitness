@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
-import { Outlet, Navigate } from 'react-router-dom';
+import { Outlet, Navigate, useNavigate } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { ToastContainer } from '../ui/ToastContainer';
 import { useAuthStore } from '../../store/useAuthStore';
-import { LogOut, User as UserIcon, CheckCircle, AlertTriangle, XCircle, Bell, Volume2, ShieldCheck, ShieldAlert } from 'lucide-react';
+import { LogOut, User as UserIcon, CheckCircle, AlertTriangle, XCircle, Bell, Volume2, ShieldCheck, ShieldAlert, ChevronRight, X } from 'lucide-react';
 import { settingsService } from '../../services/settingsService';
 import { adminService } from '../../services/adminService';
 import { motion, AnimatePresence } from 'motion/react';
@@ -54,6 +54,7 @@ function playWebSound(type: 'success' | 'warn') {
 
 export function AdminLayout() {
   const { user, profile, signOut } = useAuthStore();
+  const navigate = useNavigate();
   const [settings, setSettings] = useState<any>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     try {
@@ -67,6 +68,10 @@ export function AdminLayout() {
   // Access monitoring real-time states
   const [activeAlert, setActiveAlert] = useState<any>(null);
   const lastCheckinIdRef = useRef<string | null>(null);
+
+  // Expiring Subscriptions Alert State (shows on every system entry if subscriptions expire in <= 5 days)
+  const [expiringCount, setExpiringCount] = useState<number>(0);
+  const [isExpiringBannerDismissed, setIsExpiringBannerDismissed] = useState<boolean>(false);
 
   const toggleSidebar = () => {
     const nextState = !sidebarCollapsed;
@@ -83,6 +88,41 @@ export function AdminLayout() {
     const onSettingsChanged = (e: any) => setSettings(e.detail);
     window.addEventListener('app-settings-changed', onSettingsChanged);
     return () => window.removeEventListener('app-settings-changed', onSettingsChanged);
+  }, []);
+
+  // Check for subscriptions expiring in <= 5 days
+  useEffect(() => {
+    let active = true;
+
+    async function checkExpiringSubscriptions() {
+      try {
+        const subs = await adminService.getSubscriptions();
+        if (!active || !subs) return;
+        
+        const now = Date.now();
+        const count = subs.filter((sub: any) => {
+          if (sub.status !== 'active') return false;
+          const endMs = new Date(sub.current_period_end).getTime();
+          const diffMs = endMs - now;
+          const diffDays = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+          return diffMs > 0 && diffDays <= 5;
+        }).length;
+
+        setExpiringCount(count);
+      } catch (e) {
+        console.warn('Expiring subscriptions check failed:', e);
+      }
+    }
+
+    checkExpiringSubscriptions();
+
+    const handleSubsUpdated = () => checkExpiringSubscriptions();
+    window.addEventListener('subscriptions-updated', handleSubsUpdated);
+
+    return () => {
+      active = false;
+      window.removeEventListener('subscriptions-updated', handleSubsUpdated);
+    };
   }, []);
 
   // Poll for newest check-ins in the database or listen to instant local events
@@ -161,19 +201,41 @@ export function AdminLayout() {
   let bgClass = "bg-zinc-950";
   let bgInlineStyle: any = {};
   
-  if (settings?.background_style === 'pure_black') {
+  const bgStyle = settings?.background_style || 'brand_glow';
+
+  if (bgStyle === 'pure_black') {
     bgClass = "bg-[#000000]";
-  } else if (settings?.background_style === 'coal_vignette') {
+  } else if (bgStyle === 'coal_vignette') {
     bgInlineStyle = {
       background: 'radial-gradient(circle at center, #1b1b1f 0%, #09090b 100%)'
     };
-  } else if (settings?.background_style === 'brand_glow') {
+  } else if (bgStyle === 'brand_glow') {
     bgInlineStyle = {
-      background: `radial-gradient(circle at 85% 85%, ${primaryColor}0f 0%, #09090b 65%, #000000 100%)`
+      background: `radial-gradient(circle at 85% 85%, ${primaryColor}1f 0%, #09090b 65%, #000000 100%)`
     };
-  } else if (settings?.background_style === 'brand_aurora') {
+  } else if (bgStyle === 'brand_aurora') {
     bgInlineStyle = {
-      background: `linear-gradient(135deg, ${primaryColor}06 0%, #09090b 50%, ${primaryColor}0b 100%)`
+      background: `radial-gradient(ellipse at top left, ${primaryColor}22 0%, transparent 50%), radial-gradient(ellipse at bottom right, ${primaryColor}18 0%, #09090b 80%)`
+    };
+  } else if (bgStyle === 'ocean_deep') {
+    bgInlineStyle = {
+      background: 'radial-gradient(circle at 80% 20%, #0f172a 0%, #020617 65%, #000000 100%), radial-gradient(circle at 20% 80%, #0369a122 0%, transparent 50%)'
+    };
+  } else if (bgStyle === 'cyber_violet') {
+    bgInlineStyle = {
+      background: 'radial-gradient(circle at 80% 20%, #2e1065 0%, #090514 65%, #000000 100%), radial-gradient(circle at 15% 85%, #7e22ce22 0%, transparent 50%)'
+    };
+  } else if (bgStyle === 'amber_sunset') {
+    bgInlineStyle = {
+      background: 'radial-gradient(circle at 85% 85%, #451a03 0%, #0c0a09 65%, #000000 100%), radial-gradient(circle at 15% 15%, #b4530922 0%, transparent 50%)'
+    };
+  } else if (bgStyle === 'bio_emerald') {
+    bgInlineStyle = {
+      background: 'radial-gradient(circle at 85% 15%, #064e3b 0%, #022c22 65%, #000000 100%), radial-gradient(circle at 15% 85%, #05966922 0%, transparent 50%)'
+    };
+  } else if (bgStyle === 'slate_clean') {
+    bgInlineStyle = {
+      background: 'linear-gradient(180deg, #1e293b 0%, #0f172a 100%)'
     };
   }
 
@@ -229,6 +291,38 @@ export function AdminLayout() {
             </button>
           </div>
         </header>
+
+        {/* Expiring Subscriptions System-wide Persistent Alert Banner */}
+        {expiringCount > 0 && !isExpiringBannerDismissed && (
+          <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 md:px-8 py-3 flex items-center justify-between gap-3 text-amber-200 transition-all shrink-0 z-20">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="p-1.5 bg-amber-500/20 rounded-xl text-amber-400 shrink-0">
+                <AlertTriangle className="w-5 h-5 animate-pulse" />
+              </div>
+              <p className="text-xs sm:text-sm font-bold truncate">
+                <span className="text-white font-extrabold">{expiringCount} membresía{expiringCount > 1 ? 's' : ''}</span> por vencer en los próximos 5 días.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                onClick={() => {
+                  navigate('/subscriptions?tab=expiring');
+                }}
+                className="px-3.5 py-1.5 bg-amber-400 text-black hover:bg-amber-300 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md hover:scale-105 active:scale-95 cursor-pointer flex items-center gap-1"
+              >
+                <span>Ver Suscripciones</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                onClick={() => setIsExpiringBannerDismissed(true)}
+                className="p-1.5 text-amber-400/80 hover:text-white hover:bg-amber-500/20 rounded-lg transition-all cursor-pointer"
+                title="Cerrar notificación temporalmente"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        )}
 
         <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden bg-transparent p-4 md:p-8 relative z-10">
           <Outlet />

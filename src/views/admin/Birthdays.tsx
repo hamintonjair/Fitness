@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { adminService } from '../../services/adminService';
 import { birthdayService, BirthdayGreeting } from '../../services/birthdayService';
 import { settingsService } from '../../services/settingsService';
@@ -18,7 +19,10 @@ import {
   CheckCircle2,
   Trash2,
   Bell,
-  Clock
+  Clock,
+  ChevronLeft,
+  ChevronRight,
+  Filter
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useToastStore } from '../../store/useToastStore';
@@ -34,16 +38,40 @@ interface BirthdayProfile {
   age: number | null;
   daysUntil: number | null;
   isConfirmed: boolean;
-  needsAttention: boolean; // within 2 days or today and not confirmed
+  needsAttention: boolean; // within 5 days or today and not confirmed
 }
 
 export function Birthdays() {
   const { profile: loggedProfile } = useAuthStore();
   const { show: toast } = useToastStore();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [profiles, setProfiles] = useState<BirthdayProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [appSettings, setAppSettings] = useState<any>(null);
+
+  // Tabs: 'all' | 'today' | 'upcoming5' | 'pending' | 'noDate'
+  const initialTab = searchParams.get('tab') || 'all';
+  const [activeTab, setActiveTab] = useState<'all' | 'today' | 'upcoming5' | 'pending' | 'noDate'>(
+    ['all', 'today', 'upcoming5', 'pending', 'noDate'].includes(initialTab) ? (initialTab as any) : 'all'
+  );
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  useEffect(() => {
+    const paramTab = searchParams.get('tab');
+    if (paramTab && ['all', 'today', 'upcoming5', 'pending', 'noDate'].includes(paramTab)) {
+      setActiveTab(paramTab as any);
+    }
+  }, [searchParams]);
+
+  const handleTabChange = (tab: 'all' | 'today' | 'upcoming5' | 'pending' | 'noDate') => {
+    setActiveTab(tab);
+    setSearchParams({ tab });
+    setCurrentPage(1);
+  };
 
   // Greeting modals
   const [selectedProfile, setSelectedProfile] = useState<BirthdayProfile | null>(null);
@@ -128,9 +156,9 @@ export function Birthdays() {
             daysUntil = 0;
           }
 
-          // Needs attention: 2 days before birthday (i.e. daysUntil equals 1 or 2, or today/birthday is tomorrow), or today (0)
+          // Needs attention: 5 days before birthday (daysUntil 0 to 5) and not confirmed
           const isConfirmed = birthdayService.isCelebrationConfirmed(p.id, currentYear);
-          needsAttention = (daysUntil <= 2) && !isConfirmed;
+          needsAttention = (daysUntil !== null && daysUntil >= 0 && daysUntil <= 5) && !isConfirmed;
         }
 
         return {
@@ -167,7 +195,9 @@ export function Birthdays() {
 
   const handleConfirmCelebration = (profileId: string) => {
     birthdayService.confirmCelebration(profileId);
+    window.dispatchEvent(new CustomEvent('flexflow-birthdays-changed'));
     toast('¡Celebración confirmada correctamente! Se desactivó la alerta de notificación.', 'success');
+    loadData(true);
   };
 
   const handleOpenAppGreeting = (profile: BirthdayProfile) => {
@@ -261,7 +291,24 @@ export function Birthdays() {
     return dateStr;
   };
 
-  const filteredProfiles = profiles.filter(p => {
+  // Counts for tabs
+  const allCount = profiles.length;
+  const todayCount = profiles.filter(p => p.birth_date && p.daysUntil === 0).length;
+  const upcoming5Count = profiles.filter(p => p.birth_date && p.daysUntil !== null && p.daysUntil >= 1 && p.daysUntil <= 5).length;
+  const pendingCount = profiles.filter(p => p.needsAttention).length;
+  const noDateCount = profiles.filter(p => !p.birth_date).length;
+
+  // Filter by Tab
+  const tabFilteredProfiles = profiles.filter(p => {
+    if (activeTab === 'today') return p.birth_date && p.daysUntil === 0;
+    if (activeTab === 'upcoming5') return p.birth_date && p.daysUntil !== null && p.daysUntil >= 1 && p.daysUntil <= 5;
+    if (activeTab === 'pending') return p.needsAttention;
+    if (activeTab === 'noDate') return !p.birth_date;
+    return true; // 'all'
+  });
+
+  // Filter by Search Term
+  const filteredProfiles = tabFilteredProfiles.filter(p => {
     const term = searchTerm.toLowerCase();
     return (
       (p.full_name || '').toLowerCase().includes(term) ||
@@ -269,6 +316,17 @@ export function Birthdays() {
       getRoleLabel(p.role).toLowerCase().includes(term)
     );
   });
+
+  // Pagination Math
+  const totalPages = Math.ceil(filteredProfiles.length / itemsPerPage);
+  const paginatedProfiles = filteredProfiles.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm]);
 
   return (
     <div className="p-8 space-y-8 bg-black min-h-screen text-white">
@@ -313,11 +371,11 @@ export function Birthdays() {
               </div>
               <div>
                 <h3 className="text-lg font-black uppercase text-red-400 leading-tight">Celebraciones Urgentes de Cumpleaños</h3>
-                <p className="text-zinc-400 text-xs mt-1">Hay <strong className="text-white">{attentionCount}</strong> cumpleaños que ocurren HOY o dentro de las próximas 48 horas sin confirmación de celebración.</p>
+                <p className="text-zinc-400 text-xs mt-1">Hay <strong className="text-white">{attentionCount}</strong> cumpleaños que ocurren HOY o dentro de los próximos 5 días sin confirmación de celebración.</p>
               </div>
             </div>
             <div className="text-xs text-zinc-500 uppercase tracking-widest font-bold bg-zinc-900 p-3 rounded-xl border border-white/5 shrink-0 self-end md:self-center">
-              ⏳ Alerta Activa de 2 Días
+              ⏳ Alerta Activa de 5 Días
             </div>
           </motion.div>
         )}
@@ -325,50 +383,174 @@ export function Birthdays() {
 
       {/* Cards de Métricas */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="p-6 bg-zinc-900 border border-zinc-850 rounded-[2rem] flex items-center gap-5">
-          <div className="w-14 h-14 bg-lime-400/10 rounded-2xl flex items-center justify-center">
-            <Cake className="w-7 h-7 text-lime-400" />
+        <div 
+          onClick={() => handleTabChange('today')}
+          className="p-6 bg-zinc-900 border border-zinc-850 rounded-[2rem] flex items-center justify-between cursor-pointer hover:border-lime-400/40 transition-all group"
+        >
+          <div className="flex items-center gap-5">
+            <div className="w-14 h-14 bg-lime-400/10 rounded-2xl flex items-center justify-center group-hover:scale-105 transition-all">
+              <Cake className="w-7 h-7 text-lime-400" />
+            </div>
+            <div>
+              <p className="text-zinc-500 text-[10px] font-black uppercase tracking-wider">Hoy Cumplen Año</p>
+              <p className="text-3xl font-black mt-1 font-mono text-lime-400">
+                {todayCount}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-zinc-500 text-[10px] font-black uppercase tracking-wider">Hoy Cumplen Año</p>
-            <p className="text-3xl font-black mt-1 font-mono">
-              {profiles.filter(p => p.birth_date && p.daysUntil === 0).length}
-            </p>
-          </div>
+          <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-lime-400 transition-colors" />
         </div>
 
-        <div className="p-6 bg-zinc-900 border border-zinc-850 rounded-[2rem] flex items-center gap-5">
-          <div className="w-14 h-14 bg-amber-400/10 rounded-2xl flex items-center justify-center">
-            <Clock className="w-7 h-7 text-amber-400" />
+        <div 
+          onClick={() => handleTabChange('upcoming5')}
+          className="p-6 bg-zinc-900 border border-zinc-850 rounded-[2rem] flex items-center justify-between cursor-pointer hover:border-amber-400/40 transition-all group"
+        >
+          <div className="flex items-center gap-5">
+            <div className="w-14 h-14 bg-amber-400/10 rounded-2xl flex items-center justify-center group-hover:scale-105 transition-all">
+              <Clock className="w-7 h-7 text-amber-400" />
+            </div>
+            <div>
+              <p className="text-zinc-500 text-[10px] font-black uppercase tracking-wider">Próximos 5 Días</p>
+              <p className="text-3xl font-black mt-1 font-mono text-amber-400">
+                {upcoming5Count}
+              </p>
+            </div>
           </div>
-          <div>
-            <p className="text-zinc-500 text-[10px] font-black uppercase tracking-wider">Próximos 7 Días</p>
-            <p className="text-3xl font-black mt-1 font-mono">
-              {profiles.filter(p => p.birth_date && p.daysUntil !== null && p.daysUntil > 0 && p.daysUntil <= 7).length}
-            </p>
-          </div>
+          <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-amber-400 transition-colors" />
         </div>
 
-        <div className="p-6 bg-zinc-900 border border-zinc-850 rounded-[2rem] flex items-center gap-5">
-          <div className="w-14 h-14 bg-red-400/10 rounded-2xl flex items-center justify-center">
-            <Bell className="w-7 h-7 text-red-400" />
+        <div 
+          onClick={() => handleTabChange('pending')}
+          className="p-6 bg-zinc-900 border border-zinc-850 rounded-[2rem] flex items-center justify-between cursor-pointer hover:border-red-400/40 transition-all group"
+        >
+          <div className="flex items-center gap-5">
+            <div className="w-14 h-14 bg-red-400/10 rounded-2xl flex items-center justify-center group-hover:scale-105 transition-all">
+              <Bell className="w-7 h-7 text-red-400" />
+            </div>
+            <div>
+              <p className="text-zinc-500 text-[10px] font-black uppercase tracking-wider">Planificación Pendiente (≤5d)</p>
+              <p className="text-3xl font-black mt-1 font-mono text-red-400">{pendingCount}</p>
+            </div>
           </div>
-          <div>
-            <p className="text-zinc-500 text-[10px] font-black uppercase tracking-wider">Planificación Pendiente</p>
-            <p className="text-3xl font-black mt-1 font-mono text-red-400">{attentionCount}</p>
-          </div>
+          <ChevronRight className="w-5 h-5 text-zinc-600 group-hover:text-red-400 transition-colors" />
         </div>
       </div>
+
+      {/* Tabs Filter Selector */}
+      <div className="flex flex-wrap gap-2 bg-zinc-950 p-2 border border-zinc-850 rounded-[2rem]">
+        <button
+          onClick={() => handleTabChange('all')}
+          className={`flex items-center gap-2 px-5 py-3 rounded-2xl transition-all cursor-pointer font-black text-xs uppercase tracking-wider ${
+            activeTab === 'all'
+              ? 'bg-zinc-800 text-white shadow-lg border border-zinc-700'
+              : 'text-zinc-400 hover:text-white hover:bg-zinc-900/50'
+          }`}
+        >
+          <span>Todos los Integrantes</span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-900 text-zinc-300 border border-zinc-700/50">
+            {allCount}
+          </span>
+        </button>
+
+        <button
+          onClick={() => handleTabChange('today')}
+          className={`flex items-center gap-2 px-5 py-3 rounded-2xl transition-all cursor-pointer font-black text-xs uppercase tracking-wider ${
+            activeTab === 'today'
+              ? 'bg-lime-400 text-black shadow-lg shadow-lime-400/10'
+              : 'text-lime-400 hover:bg-lime-400/10 border border-lime-400/20'
+          }`}
+        >
+          <Cake className="w-4 h-4" />
+          <span>Hoy ({todayCount})</span>
+        </button>
+
+        <button
+          onClick={() => handleTabChange('upcoming5')}
+          className={`flex items-center gap-2 px-5 py-3 rounded-2xl transition-all cursor-pointer font-black text-xs uppercase tracking-wider relative overflow-hidden ${
+            activeTab === 'upcoming5'
+              ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20'
+              : 'text-amber-400 hover:bg-amber-500/10 border border-amber-500/20'
+          }`}
+        >
+          <Clock className={`w-4 h-4 ${upcoming5Count > 0 ? 'animate-bounce' : ''}`} />
+          <span>Próximos (1-5 días)</span>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+            activeTab === 'upcoming5' ? 'bg-black text-amber-400' : 'bg-amber-400/20 text-amber-300'
+          }`}>
+            {upcoming5Count}
+          </span>
+        </button>
+
+        <button
+          onClick={() => handleTabChange('pending')}
+          className={`flex items-center gap-2 px-5 py-3 rounded-2xl transition-all cursor-pointer font-black text-xs uppercase tracking-wider ${
+            activeTab === 'pending'
+              ? 'bg-red-500 text-white shadow-lg shadow-red-500/20'
+              : 'text-red-400 hover:bg-red-500/10 border border-red-500/20'
+          }`}
+        >
+          <Bell className="w-4 h-4" />
+          <span>Por Festejar (≤5d)</span>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+            activeTab === 'pending' ? 'bg-black/40 text-white' : 'bg-red-500/20 text-red-300'
+          }`}>
+            {pendingCount}
+          </span>
+        </button>
+
+        <button
+          onClick={() => handleTabChange('noDate')}
+          className={`flex items-center gap-2 px-5 py-3 rounded-2xl transition-all cursor-pointer font-black text-xs uppercase tracking-wider ${
+            activeTab === 'noDate'
+              ? 'bg-zinc-700 text-white shadow-lg'
+              : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/50'
+          }`}
+        >
+          <span>Sin Registrar</span>
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-zinc-900 text-zinc-400">
+            {noDateCount}
+          </span>
+        </button>
+      </div>
+
+      {/* Contextual Banner per Tab */}
+      {activeTab === 'today' && (
+        <div className="bg-lime-400/10 border border-lime-400/30 rounded-2xl p-4 flex items-start gap-4 text-lime-200">
+          <Cake className="w-5 h-5 text-lime-400 shrink-0 mt-0.5 animate-bounce" />
+          <div className="space-y-1">
+            <h4 className="text-xs font-black uppercase tracking-wider text-lime-300">
+              Cumpleaños de Hoy ({todayCount})
+            </h4>
+            <p className="text-[11px] text-zinc-300 leading-relaxed">
+              Aprovecha para enviar saludos personalizados a través de la aplicación o directamente vía WhatsApp.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {activeTab === 'upcoming5' && (
+        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex items-start gap-4 text-amber-200">
+          <Clock className="w-5 h-5 text-amber-400 shrink-0 mt-0.5 animate-pulse" />
+          <div className="space-y-1">
+            <h4 className="text-xs font-black uppercase tracking-wider text-amber-300">
+              Cumpleaños Próximos en 1 a 5 Días ({upcoming5Count})
+            </h4>
+            <p className="text-[11px] text-zinc-300 leading-relaxed">
+              Integrantes que cumplirán años dentro de los próximos 5 días. Puedes confirmar con anticipación el festejo o preparar el saludo especial.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Tabla General de Perfiles */}
       <div className="bg-zinc-900/50 border border-zinc-850 rounded-[2.5rem] overflow-hidden">
         <div className="p-6 border-b border-zinc-850 bg-zinc-900/50 flex justify-between items-center">
           <h2 className="text-xl font-black uppercase tracking-tight text-white flex items-center gap-2">
             <Gift className="w-5 h-5 text-lime-400" />
-            Integrantes del Box
+            Integrantes en esta vista
           </h2>
           <span className="text-xs bg-zinc-800 text-zinc-400 font-bold px-3 py-1.5 rounded-full select-none">
-            Total: {filteredProfiles.length}
+            Mostrando {filteredProfiles.length}
           </span>
         </div>
 
@@ -378,7 +560,7 @@ export function Birthdays() {
           </div>
         ) : filteredProfiles.length === 0 ? (
           <div className="p-20 text-center text-zinc-500 font-bold uppercase tracking-widest">
-            Ningún integrante con fecha de nacimiento coincide con la búsqueda.
+            Ningún integrante coincide con la búsqueda o filtro seleccionado.
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -394,7 +576,7 @@ export function Birthdays() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-850/40">
-                {filteredProfiles.map((p) => {
+                {paginatedProfiles.map((p) => {
                   const hasBirthdaySet = !!p.birth_date;
                   return (
                     <tr 
@@ -459,8 +641,8 @@ export function Birthdays() {
                             <span className="text-amber-400 font-black text-xs uppercase flex items-center gap-1">
                               🔥 Mañana
                             </span>
-                          ) : p.daysUntil <= 2 ? (
-                            <span className="text-red-400 font-black text-xs uppercase flex items-center gap-1">
+                          ) : p.daysUntil !== null && p.daysUntil <= 5 ? (
+                            <span className="text-amber-400 font-black text-xs uppercase flex items-center gap-1">
                               🔔 En {p.daysUntil} días
                             </span>
                           ) : (
@@ -481,15 +663,15 @@ export function Birthdays() {
                               {!p.isConfirmed ? (
                                 <button
                                   onClick={() => handleConfirmCelebration(p.id)}
-                                  className="px-3 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all"
+                                  className="px-3 py-2 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 text-emerald-400 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer"
                                   title="Confirmar que se le festejó para detener alertas"
                                 >
-                                  {p.daysUntil <= 2 ? 'Confirmar Festejo' : 'Pre-Confirmar'}
+                                  {p.daysUntil !== null && p.daysUntil <= 5 ? 'Confirmar Festejo' : 'Pre-Confirmar'}
                                 </button>
                               ) : (
                                 <span className="px-3 py-2 bg-zinc-800 text-zinc-600 rounded-xl text-[10px] font-black uppercase tracking-wider border border-zinc-800 select-none flex items-center gap-1.5">
                                   <CheckCircle2 className="w-3.5 h-3.5 text-zinc-600" />
-                                  Celebrado (2026)
+                                  Celebrado ({new Date().getFullYear()})
                                 </span>
                               )}
 
@@ -500,7 +682,7 @@ export function Birthdays() {
                                 className={`p-2.5 border rounded-xl transition-all ${
                                   p.daysUntil !== 0
                                     ? 'bg-[#25D366]/5 border-[#25D366]/10 text-[#25D366]/40 cursor-not-allowed'
-                                    : 'bg-[#25D366]/10 hover:bg-[#25D366]/20 border-[#25D366]/20 text-[#25D366]'
+                                    : 'bg-[#25D366]/10 hover:bg-[#25D366]/20 border-[#25D366]/20 text-[#25D366] cursor-pointer'
                                 }`}
                                 title={p.daysUntil !== 0 ? "Solo disponible el día de su cumpleaños" : "Enviar saludo por WhatsApp"}
                               >
@@ -514,7 +696,7 @@ export function Birthdays() {
                                 className={`p-2.5 border rounded-xl transition-all ${
                                   p.daysUntil !== 0
                                     ? 'bg-lime-400/5 border-lime-400/10 text-lime-400/40 cursor-not-allowed'
-                                    : 'bg-lime-400/10 hover:bg-lime-400/20 border-lime-400/20 text-lime-400'
+                                    : 'bg-lime-400/10 hover:bg-lime-400/20 border-lime-400/20 text-lime-400 cursor-pointer'
                                 }`}
                                 title={p.daysUntil !== 0 ? "Solo disponible el día de su cumpleaños" : "Enviar saludo a la aplicación"}
                               >
@@ -531,6 +713,38 @@ export function Birthdays() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-8 py-5 bg-zinc-900 border-t border-zinc-850">
+            <div className="text-xs text-zinc-400 font-medium">
+              Mostrando <strong className="text-white font-mono">{((currentPage - 1) * itemsPerPage) + 1}</strong> - <strong className="text-white font-mono">{Math.min(currentPage * itemsPerPage, filteredProfiles.length)}</strong> de <strong className="text-white font-mono">{filteredProfiles.length}</strong> integrantes
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Anterior</span>
+              </button>
+
+              <div className="flex items-center gap-1 px-2 text-xs font-mono font-bold text-zinc-400">
+                Página <span className="text-white">{currentPage}</span> / {totalPages}
+              </div>
+
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <span>Siguiente</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         )}
       </div>

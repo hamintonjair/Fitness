@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { settingsService } from '../../services/settingsService';
+import { adminService } from '../../services/adminService';
 import { useAuthStore } from '../../store/useAuthStore';
 
 interface SidebarProps {
@@ -43,6 +44,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
   const { profile } = useAuthStore();
   const [gymName, setGymName] = useState('Fitness Admin');
   const [logoUrl, setLogoUrl] = useState('');
+  const [upcomingBirthdaysCount, setUpcomingBirthdaysCount] = useState<number>(0);
 
   const filteredNavigation = navigation.filter(item => {
     if (!item.roles) return true;
@@ -59,6 +61,56 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
     } catch (e) {
       console.warn('Error reading local settings', e);
     }
+
+    const loadBirthdaysCount = async () => {
+      try {
+        const allProfiles = await adminService.getAllProfiles();
+        if (!allProfiles) return;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        let count = 0;
+        allProfiles.forEach((p: any) => {
+          if (!p.birth_date) return;
+          const parts = p.birth_date.split('-');
+          let birthDate: Date;
+          if (parts.length === 3) {
+            birthDate = new Date(
+              parseInt(parts[0], 10),
+              parseInt(parts[1], 10) - 1,
+              parseInt(parts[2], 10),
+              0, 0, 0, 0
+            );
+          } else {
+            birthDate = new Date(p.birth_date);
+            birthDate.setHours(0,0,0,0);
+          }
+
+          const isTodayBirthday = today.getMonth() === birthDate.getMonth() && today.getDate() === birthDate.getDate();
+          if (isTodayBirthday) {
+            count++;
+            return;
+          }
+
+          const nextBirthday = new Date(today.getFullYear(), birthDate.getMonth(), birthDate.getDate());
+          if (today > nextBirthday) {
+            nextBirthday.setFullYear(today.getFullYear() + 1);
+          }
+
+          const diffTime = nextBirthday.getTime() - today.getTime();
+          const daysUntil = Math.round(diffTime / (1000 * 60 * 60 * 24));
+          if (daysUntil >= 0 && daysUntil <= 5) {
+            count++;
+          }
+        });
+
+        setUpcomingBirthdaysCount(count);
+      } catch (e) {
+        console.warn('Error calculating upcoming birthdays in Sidebar:', e);
+      }
+    };
+
+    loadBirthdaysCount();
 
     // Listen to potential changes in storage to update metadata live
     const handleStorage = () => {
@@ -79,9 +131,12 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
     const handleSettingsChanged = (e: any) => handleSettingsUpdate(e.detail);
     window.addEventListener('app-settings-changed', handleSettingsChanged);
     window.addEventListener('storage', handleStorage);
+    window.addEventListener('flexflow-birthdays-changed', loadBirthdaysCount);
+
     return () => {
        window.removeEventListener('storage', handleStorage);
        window.removeEventListener('app-settings-changed', handleSettingsChanged);
+       window.removeEventListener('flexflow-birthdays-changed', loadBirthdaysCount);
     };
   }, []);
 
@@ -147,7 +202,7 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
               key={item.name}
               to={item.href}
               className={({ isActive }) => cn(
-                "flex items-center rounded-xl transition-all duration-200",
+                "flex items-center rounded-xl transition-all duration-200 relative",
                 collapsed ? "justify-center p-3" : "gap-3 px-4 py-3 text-sm font-medium",
                 isActive 
                   ? "bg-lime-400 text-black shadow-[0_0_15px_rgba(163,230,53,0.2)]" 
@@ -157,11 +212,22 @@ export function Sidebar({ collapsed, setCollapsed }: SidebarProps) {
             >
               <item.icon className="w-5 h-5 shrink-0" />
               <span className={cn(
-                "text-sm font-medium transition-all duration-300 whitespace-nowrap overflow-hidden inline-block",
+                "text-sm font-medium transition-all duration-300 whitespace-nowrap overflow-hidden inline-block flex-1",
                 collapsed ? "w-0 opacity-0 ml-0" : "w-auto opacity-100 ml-3"
               )}>
                 {item.name}
               </span>
+              {item.href === '/birthdays' && upcomingBirthdaysCount > 0 && (
+                collapsed ? (
+                  <span className="absolute top-1 right-1 w-4 h-4 rounded-full bg-amber-400 text-black text-[9px] font-mono font-black flex items-center justify-center shadow-lg border border-black animate-bounce">
+                    {upcomingBirthdaysCount}
+                  </span>
+                ) : (
+                  <span className="ml-auto px-2 py-0.5 rounded-full bg-amber-400 text-black text-[10px] font-mono font-extrabold shadow-sm animate-pulse shrink-0">
+                    {upcomingBirthdaysCount}
+                  </span>
+                )
+              )}
             </NavLink>
           );
         })}
