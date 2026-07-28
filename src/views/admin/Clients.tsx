@@ -4,7 +4,7 @@ import { settingsService } from '../../services/settingsService';
 import { useToastStore } from '../../store/useToastStore';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../store/useAuthStore';
-import { User, MoreHorizontal, CheckCircle2, Search, XCircle, ChevronRight, Dumbbell, Plus, X, Edit, Trash2, UserPlus, ShieldCheck, CreditCard, DollarSign, Target, UserCheck, Phone, Cake, Eye, Calendar, AlertTriangle, Upload, Camera } from 'lucide-react';
+import { User, MoreHorizontal, CheckCircle2, Search, XCircle, ChevronLeft, ChevronRight, Dumbbell, Plus, X, Edit, Trash2, UserPlus, ShieldCheck, CreditCard, DollarSign, Target, UserCheck, Phone, Cake, Eye, Calendar, AlertTriangle, Upload, Camera } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export function Clients() {
@@ -729,44 +729,39 @@ export function Clients() {
             </tbody>
           </table>
         </div>
-      </div>
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between px-8 py-4 bg-zinc-900 border border-zinc-800 rounded-2xl">
-          <div className="text-sm text-zinc-500 font-medium">
-            Mostrando {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredUsers.length)} de {filteredUsers.length} clientes
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
-              disabled={currentPage === 1}
-              className="px-4 py-2 bg-zinc-800 text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-zinc-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Anterior
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-8 py-5 bg-zinc-900 border-t border-zinc-850">
+            <div className="text-xs text-zinc-400 font-medium">
+              Mostrando <strong className="text-white font-mono">{((currentPage - 1) * itemsPerPage) + 1}</strong> - <strong className="text-white font-mono">{Math.min(currentPage * itemsPerPage, filteredUsers.length)}</strong> de <strong className="text-white font-mono">{filteredUsers.length}</strong> clientes
+            </div>
+            <div className="flex items-center gap-2">
               <button
-                key={page}
-                onClick={() => setCurrentPage(page)}
-                className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
-                  currentPage === page
-                    ? 'bg-lime-400 text-black'
-                    : 'bg-zinc-800 text-white hover:bg-zinc-700'
-                }`}
+                onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+                disabled={currentPage === 1}
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
               >
-                {page}
+                <ChevronLeft className="w-4 h-4" />
+                <span>Anterior</span>
               </button>
-            ))}
-            <button
-              onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
-              disabled={currentPage === totalPages}
-              className="px-4 py-2 bg-zinc-800 text-white rounded-xl text-xs font-black uppercase tracking-wider hover:bg-zinc-700 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Siguiente
-            </button>
+
+              <div className="flex items-center gap-1 px-2 text-xs font-mono font-bold text-zinc-400">
+                Página <span className="text-white">{currentPage}</span> / {totalPages}
+              </div>
+
+              <button
+                onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:hover:bg-zinc-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <span>Siguiente</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Modal Nuevo/Editar Cliente */}
       <AnimatePresence>
