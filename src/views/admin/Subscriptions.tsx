@@ -40,7 +40,7 @@ export function Subscriptions() {
   const [editStatus, setEditStatus] = useState('active');
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  // Quick Extend helper for Edit Modal
+  // Quick Extend helper for Edit Modal (days)
   const addDaysToEditEnd = (daysToAdd: number) => {
     try {
       const baseDate = editEndDate ? new Date(editEndDate + 'T12:00:00') : new Date();
@@ -48,6 +48,30 @@ export function Subscriptions() {
       const now = new Date();
       const startDate = baseDate.getTime() < now.getTime() ? now : baseDate;
       startDate.setDate(startDate.getDate() + daysToAdd);
+      
+      const year = startDate.getFullYear();
+      const month = String(startDate.getMonth() + 1).padStart(2, '0');
+      const day = String(startDate.getDate()).padStart(2, '0');
+      setEditEndDate(`${year}-${month}-${day}`);
+      setEditStatus('active');
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  // Quick Extend helper for Edit Modal (calendar months/years)
+  const addMonthsToEditEnd = (monthsToAdd: number) => {
+    try {
+      const baseDate = editEndDate ? new Date(editEndDate + 'T12:00:00') : new Date();
+      const now = new Date();
+      const startDate = baseDate.getTime() < now.getTime() ? now : baseDate;
+      
+      const targetMonth = startDate.getMonth() + monthsToAdd;
+      const originalDay = startDate.getDate();
+      startDate.setMonth(targetMonth);
+      if (startDate.getDate() !== originalDay) {
+        startDate.setDate(0);
+      }
       
       const year = startDate.getFullYear();
       const month = String(startDate.getMonth() + 1).padStart(2, '0');
@@ -572,14 +596,14 @@ export function Subscriptions() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => addDaysToEditEnd(30)}
+                          onClick={() => addMonthsToEditEnd(1)}
                           className="py-2 px-3 bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border border-zinc-700"
                         >
-                          +1 Mes (30d)
+                          +1 Mes
                         </button>
                         <button
                           type="button"
-                          onClick={() => addDaysToEditEnd(365)}
+                          onClick={() => addMonthsToEditEnd(12)}
                           className="py-2 px-3 bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border border-zinc-700"
                         >
                           +1 Año

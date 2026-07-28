@@ -27,6 +27,20 @@ function profilePermissionError(
   return new Error(error.message || 'Error al actualizar el perfil');
 }
 
+// Helper for exact calendar month additions (e.g. Feb 2 -> Mar 2, Jan 31 -> Feb 28)
+function addMonthsCalendar(startDate: Date, months: number): Date {
+  const result = new Date(startDate);
+  const targetMonth = result.getMonth() + months;
+  const originalDay = result.getDate();
+  
+  result.setMonth(targetMonth);
+  // If target month has fewer days than original day (e.g. Jan 31 -> Feb), clamp to last day of target month
+  if (result.getDate() !== originalDay) {
+    result.setDate(0);
+  }
+  return result;
+}
+
 export const adminService = {
   async coachHasAssignedAthletes(coachId: string): Promise<boolean> {
     const { error, count } = await withTimeout(
@@ -78,13 +92,24 @@ export const adminService = {
   },
 
   async updateSubscription(userId: string, status: 'active' | 'expired' | 'cancelled', durationValue: number = 1, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months', customStartDate?: string) {
-    // Usar directamente upsert para evitar error de RPC temporalmente
-    const startDate = customStartDate ? new Date(customStartDate) : new Date();
-    const endDate = customStartDate ? new Date(customStartDate) : new Date();
-    
-    if (durationUnit === 'months') {
-      endDate.setMonth(endDate.getMonth() + durationValue);
+    let startDate: Date;
+    if (customStartDate) {
+      const parts = customStartDate.split('-').map(Number);
+      if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+        startDate = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
+      } else {
+        startDate = new Date(customStartDate);
+      }
     } else {
+      startDate = new Date();
+    }
+
+    let endDate: Date;
+    if (durationUnit === 'months') {
+      endDate = addMonthsCalendar(startDate, durationValue);
+      endDate.setHours(23, 59, 59, 999);
+    } else {
+      endDate = new Date(startDate);
       endDate.setHours(endDate.getHours() + durationValue);
     }
 
@@ -175,12 +200,24 @@ export const adminService = {
 
     if (subError && subError.code !== 'PGRST116') throw subError; // PGRST116 = not found
 
-    let startDate = customStartDate ? new Date(customStartDate) : new Date();
-    let endDate = customStartDate ? new Date(customStartDate) : new Date();
-    
-    if (durationUnit === 'months') {
-      endDate.setMonth(endDate.getMonth() + durationValue);
+    let startDate: Date;
+    if (customStartDate) {
+      const parts = customStartDate.split('-').map(Number);
+      if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+        startDate = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
+      } else {
+        startDate = new Date(customStartDate);
+      }
     } else {
+      startDate = new Date();
+    }
+
+    let endDate: Date;
+    if (durationUnit === 'months') {
+      endDate = addMonthsCalendar(startDate, durationValue);
+      endDate.setHours(23, 59, 59, 999);
+    } else {
+      endDate = new Date(startDate);
       endDate.setHours(endDate.getHours() + durationValue);
     }
 
@@ -191,10 +228,11 @@ export const adminService = {
       // Si el vencimiento es futuro, extender desde esa fecha
       if (currentEndDate > new Date()) {
         startDate = currentEndDate;
-        endDate = new Date(currentEndDate);
         if (durationUnit === 'months') {
-          endDate.setMonth(endDate.getMonth() + durationValue);
+          endDate = addMonthsCalendar(startDate, durationValue);
+          endDate.setHours(23, 59, 59, 999);
         } else {
+          endDate = new Date(startDate);
           endDate.setHours(endDate.getHours() + durationValue);
         }
       }
