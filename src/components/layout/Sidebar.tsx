@@ -34,7 +34,7 @@ const navigation = [
   { name: 'Ejercicios', href: '/exercises', icon: Dumbbell, roles: ['coach'] },
   { name: 'Rutinas', href: '/routines', icon: Award, roles: ['coach'] },
   { name: 'Tienda y Cafetería', href: '/store', icon: Coffee, roles: ['admin', 'recepcionista', 'coach'] },
-  { name: 'Suscripciones', href: '/subscriptions', icon: Award, roles: ['admin'] },
+  { name: 'Suscripciones', href: '/subscriptions', icon: Award, roles: ['admin', 'recepcionista'] },
   { name: 'Pagos', href: '/admin-payments', icon: CreditCard, roles: ['admin'] },
   { name: 'Reportes', href: '/reports', icon: BarChart3, roles: ['admin'] },
   { name: 'Cumpleaños', href: '/birthdays', icon: Cake, roles: ['admin', 'recepcionista', 'coach'] },
