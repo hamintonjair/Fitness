@@ -35,25 +35,68 @@ export function Subscriptions() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedSubscriptionForEdit, setSelectedSubscriptionForEdit] = useState<any>(null);
   const [editStartDate, setEditStartDate] = useState('');
+  const [editStartTime, setEditStartTime] = useState('00:00');
   const [editEndDate, setEditEndDate] = useState('');
+  const [editEndTime, setEditEndTime] = useState('23:59');
   const [editAmount, setEditAmount] = useState('');
   const [editStatus, setEditStatus] = useState('active');
+  const [editPlanType, setEditPlanType] = useState('monthly');
+  const [selectedQuickExtend, setSelectedQuickExtend] = useState<string | null>(null);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  const formatDateForInput = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const formatTimeForInput = (d: Date) => {
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    return `${hours}:${minutes}`;
+  };
+
+  // Quick Extend helper for Edit Modal (hours)
+  const addHoursToEditEnd = (hoursToAdd: number) => {
+    try {
+      const endString = editEndDate && editEndTime ? `${editEndDate}T${editEndTime}:00` : (editEndDate ? `${editEndDate}T12:00:00` : '');
+      let baseDate = endString ? new Date(endString) : new Date();
+      const now = new Date();
+      
+      // Si la fecha base ya pasó o no es válida, arrancar desde ahora
+      if (isNaN(baseDate.getTime()) || baseDate.getTime() < now.getTime()) {
+        baseDate = now;
+        setEditStartDate(formatDateForInput(now));
+        setEditStartTime(formatTimeForInput(now));
+      }
+      
+      const endDate = new Date(baseDate.getTime() + hoursToAdd * 60 * 60 * 1000);
+      setEditEndDate(formatDateForInput(endDate));
+      setEditEndTime(formatTimeForInput(endDate));
+      setEditStatus('active');
+      setEditPlanType('hourly');
+      setSelectedQuickExtend(hoursToAdd === 1 ? '1h' : '2h');
+    } catch (e) {
+      console.error(e);
+    }
+  };
 
   // Quick Extend helper for Edit Modal (days)
   const addDaysToEditEnd = (daysToAdd: number) => {
     try {
-      const baseDate = editEndDate ? new Date(editEndDate + 'T12:00:00') : new Date();
-      // If baseDate is expired, use today as base
+      const endString = editEndDate && editEndTime ? `${editEndDate}T${editEndTime}:00` : (editEndDate ? `${editEndDate}T12:00:00` : '');
+      let baseDate = endString ? new Date(endString) : new Date();
       const now = new Date();
-      const startDate = baseDate.getTime() < now.getTime() ? now : baseDate;
-      startDate.setDate(startDate.getDate() + daysToAdd);
+      if (isNaN(baseDate.getTime()) || baseDate.getTime() < now.getTime()) {
+        baseDate = now;
+      }
+      baseDate.setDate(baseDate.getDate() + daysToAdd);
       
-      const year = startDate.getFullYear();
-      const month = String(startDate.getMonth() + 1).padStart(2, '0');
-      const day = String(startDate.getDate()).padStart(2, '0');
-      setEditEndDate(`${year}-${month}-${day}`);
+      setEditEndDate(formatDateForInput(baseDate));
+      setEditEndTime('23:59');
       setEditStatus('active');
+      setSelectedQuickExtend(`${daysToAdd}d`);
     } catch (e) {
       console.error(e);
     }
@@ -62,22 +105,25 @@ export function Subscriptions() {
   // Quick Extend helper for Edit Modal (calendar months/years)
   const addMonthsToEditEnd = (monthsToAdd: number) => {
     try {
-      const baseDate = editEndDate ? new Date(editEndDate + 'T12:00:00') : new Date();
+      const endString = editEndDate && editEndTime ? `${editEndDate}T${editEndTime}:00` : (editEndDate ? `${editEndDate}T12:00:00` : '');
+      let baseDate = endString ? new Date(endString) : new Date();
       const now = new Date();
-      const startDate = baseDate.getTime() < now.getTime() ? now : baseDate;
-      
-      const targetMonth = startDate.getMonth() + monthsToAdd;
-      const originalDay = startDate.getDate();
-      startDate.setMonth(targetMonth);
-      if (startDate.getDate() !== originalDay) {
-        startDate.setDate(0);
+      if (isNaN(baseDate.getTime()) || baseDate.getTime() < now.getTime()) {
+        baseDate = now;
       }
       
-      const year = startDate.getFullYear();
-      const month = String(startDate.getMonth() + 1).padStart(2, '0');
-      const day = String(startDate.getDate()).padStart(2, '0');
-      setEditEndDate(`${year}-${month}-${day}`);
+      const targetMonth = baseDate.getMonth() + monthsToAdd;
+      const originalDay = baseDate.getDate();
+      baseDate.setMonth(targetMonth);
+      if (baseDate.getDate() !== originalDay) {
+        baseDate.setDate(0);
+      }
+      
+      setEditEndDate(formatDateForInput(baseDate));
+      setEditEndTime('23:59');
       setEditStatus('active');
+      setEditPlanType(monthsToAdd === 12 ? 'yearly' : 'monthly');
+      setSelectedQuickExtend(monthsToAdd === 12 ? '12m' : '1m');
     } catch (e) {
       console.error(e);
     }
@@ -89,14 +135,15 @@ export function Subscriptions() {
     
     setIsSavingEdit(true);
     try {
-      const startDateTime = new Date(editStartDate + 'T00:00:00').toISOString();
-      const endDateTime = new Date(editEndDate + 'T23:59:59').toISOString();
+      const startDateTime = new Date(`${editStartDate}T${editStartTime || '00:00'}:00`).toISOString();
+      const endDateTime = new Date(`${editEndDate}T${editEndTime || '23:59:59'}:00`).toISOString();
       
       await adminService.updateSubscriptionDates(selectedSubscriptionForEdit.id, {
         current_period_start: startDateTime,
         current_period_end: endDateTime,
         amount_paid: parseFloat(editAmount) || 0,
-        status: editStatus as any
+        status: editStatus as any,
+        plan_type: editPlanType
       });
       
       const finalStatus = editStatus === 'active' ? 'active' : 'suspended';
@@ -107,10 +154,9 @@ export function Subscriptions() {
       
       // Notify global admin layout to re-check expiring alerts
       window.dispatchEvent(new CustomEvent('subscriptions-updated'));
-      
       await loadSubscriptions();
     } catch (err: any) {
-      console.error(err);
+      console.error('Error al guardar edición de membresía:', err);
       alert('Error al guardar cambios: ' + (err.message || err));
     } finally {
       setIsSavingEdit(false);
@@ -438,18 +484,15 @@ export function Subscriptions() {
                             setSelectedSubscriptionForEdit(sub);
                             const start = new Date(sub.current_period_start);
                             const end = new Date(sub.current_period_end);
-                            
-                            const formatDateForInput = (d: Date) => {
-                              const year = d.getFullYear();
-                              const month = String(d.getMonth() + 1).padStart(2, '0');
-                              const day = String(d.getDate()).padStart(2, '0');
-                              return `${year}-${month}-${day}`;
-                            };
 
                             setEditStartDate(formatDateForInput(start));
+                            setEditStartTime(formatTimeForInput(start));
                             setEditEndDate(formatDateForInput(end));
+                            setEditEndTime(formatTimeForInput(end));
                             setEditAmount(sub.amount_paid?.toString() || '0');
                             setEditStatus(sub.status || 'active');
+                            setEditPlanType(sub.plan_type || 'monthly');
+                            setSelectedQuickExtend(null);
                             setIsEditModalOpen(true);
                           }}
                           className="px-3 py-1.5 bg-lime-400/10 text-lime-400 hover:bg-lime-400 hover:text-black rounded-xl transition-all font-bold text-xs flex items-center gap-1 cursor-pointer"
@@ -557,54 +600,102 @@ export function Subscriptions() {
 
                 <form onSubmit={handleSaveEditSubscription} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">Fecha de Inicio *</label>
-                    <input
-                      required
-                      type="date"
-                      value={editStartDate}
-                      onChange={(e) => setEditStartDate(e.target.value)}
-                      className="w-full bg-zinc-950 border border-zinc-850 text-white px-4 py-3 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
-                    />
+                    <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">Fecha y Hora de Inicio *</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        type="date"
+                        value={editStartDate}
+                        onChange={(e) => {
+                          setEditStartDate(e.target.value);
+                          setSelectedQuickExtend(null);
+                        }}
+                        className="w-full bg-zinc-950 border border-zinc-850 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
+                      />
+                      <input
+                        type="time"
+                        value={editStartTime}
+                        onChange={(e) => {
+                          setEditStartTime(e.target.value);
+                          setSelectedQuickExtend(null);
+                        }}
+                        className="w-full bg-zinc-950 border border-zinc-850 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
+                      />
+                    </div>
                   </div>
 
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="text-[8px] font-black uppercase tracking-widest text-amber-400 ml-1 flex items-center gap-1">
-                        <Sparkles className="w-3 h-3 text-amber-400" />
-                        <span>Fecha de Vencimiento *</span>
-                      </label>
+                    <label className="text-[8px] font-black uppercase tracking-widest text-amber-400 ml-1 flex items-center gap-1">
+                      <Sparkles className="w-3 h-3 text-amber-400" />
+                      <span>Fecha y Hora de Vencimiento *</span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input
+                        required
+                        type="date"
+                        value={editEndDate}
+                        onChange={(e) => {
+                          setEditEndDate(e.target.value);
+                          setSelectedQuickExtend(null);
+                        }}
+                        className="w-full bg-zinc-950 border border-amber-500/40 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-amber-400 transition-all font-bold text-xs"
+                      />
+                      <input
+                        type="time"
+                        value={editEndTime}
+                        onChange={(e) => {
+                          setEditEndTime(e.target.value);
+                          setSelectedQuickExtend(null);
+                        }}
+                        className="w-full bg-zinc-950 border border-amber-500/40 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-amber-400 transition-all font-bold text-xs"
+                      />
                     </div>
-
-                    <input
-                      required
-                      type="date"
-                      value={editEndDate}
-                      onChange={(e) => setEditEndDate(e.target.value)}
-                      className="w-full bg-zinc-950 border border-amber-500/40 text-white px-4 py-3 rounded-2xl outline-none focus:border-amber-400 transition-all font-bold text-xs"
-                    />
 
                     {/* Quick Extend Buttons */}
                     <div className="space-y-1 pt-1">
                       <p className="text-[9px] text-zinc-500 font-bold uppercase tracking-wider">Botones Rápidos de Ampliación:</p>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-4 gap-1.5">
                         <button
                           type="button"
-                          onClick={() => addDaysToEditEnd(15)}
-                          className="py-2 px-3 bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border border-zinc-700"
+                          onClick={() => addHoursToEditEnd(1)}
+                          className={`py-2 px-2 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border text-center ${
+                            selectedQuickExtend === '1h'
+                              ? 'bg-lime-400 text-black border-lime-400 shadow-md shadow-lime-400/20'
+                              : 'bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 border-zinc-700'
+                          }`}
                         >
-                          +15 Días
+                          +1 Hora
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addHoursToEditEnd(2)}
+                          className={`py-2 px-2 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border text-center ${
+                            selectedQuickExtend === '2h'
+                              ? 'bg-lime-400 text-black border-lime-400 shadow-md shadow-lime-400/20'
+                              : 'bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 border-zinc-700'
+                          }`}
+                        >
+                          +2 Horas
                         </button>
                         <button
                           type="button"
                           onClick={() => addMonthsToEditEnd(1)}
-                          className="py-2 px-3 bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border border-zinc-700"
+                          className={`py-2 px-2 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border text-center ${
+                            selectedQuickExtend === '1m'
+                              ? 'bg-lime-400 text-black border-lime-400 shadow-md shadow-lime-400/20'
+                              : 'bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 border-zinc-700'
+                          }`}
                         >
                           +1 Mes
                         </button>
                         <button
                           type="button"
                           onClick={() => addMonthsToEditEnd(12)}
-                          className="py-2 px-3 bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border border-zinc-700"
+                          className={`py-2 px-2 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border text-center ${
+                            selectedQuickExtend === '12m'
+                              ? 'bg-lime-400 text-black border-lime-400 shadow-md shadow-lime-400/20'
+                              : 'bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 border-zinc-700'
+                          }`}
                         >
                           +1 Año
                         </button>

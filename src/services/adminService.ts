@@ -1,4 +1,4 @@
-import { supabase, withTimeout } from '../lib/supabase';
+import { supabase, createIsolatedAuthClient, withTimeout } from '../lib/supabase';
 
 function isRpcNotFound(error: { code?: string; message?: string; details?: string }) {
   const msg = `${error.message ?? ''} ${error.details ?? ''}`.toLowerCase();
@@ -93,10 +93,26 @@ export const adminService = {
 
   async updateSubscription(userId: string, status: 'active' | 'expired' | 'cancelled', durationValue: number = 1, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months', customStartDate?: string) {
     let startDate: Date;
+    const now = new Date();
+
     if (customStartDate) {
       const parts = customStartDate.split('-').map(Number);
       if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
-        startDate = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
+        const isToday = parts[0] === now.getFullYear() && (parts[1] - 1) === now.getMonth() && parts[2] === now.getDate();
+        if (durationUnit === 'hours') {
+          if (isToday) {
+            // Para el día de hoy, iniciar en la hora/minuto actual para que permanezca activa las N horas
+            startDate = new Date();
+          } else {
+            // Para otras fechas, iniciar en el turno correspondiente (mañana 06:00 o tarde 15:30)
+            const currentHour = now.getHours();
+            const startHour = currentHour >= 12 ? 15 : 6;
+            const startMinute = currentHour >= 12 ? 30 : 0;
+            startDate = new Date(parts[0], parts[1] - 1, parts[2], startHour, startMinute, 0);
+          }
+        } else {
+          startDate = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
+        }
       } else {
         startDate = new Date(customStartDate);
       }
@@ -109,8 +125,7 @@ export const adminService = {
       endDate = addMonthsCalendar(startDate, durationValue);
       endDate.setHours(23, 59, 59, 999);
     } else {
-      endDate = new Date(startDate);
-      endDate.setHours(endDate.getHours() + durationValue);
+      endDate = new Date(startDate.getTime() + durationValue * 60 * 60 * 1000);
     }
 
     const planType = durationUnit === 'hours' ? 'hourly' : (durationValue === 12 ? 'yearly' : 'monthly');
@@ -140,7 +155,7 @@ export const adminService = {
     return data;
   },
 
-  async updateSubscriptionDates(subId: string, updates: { current_period_start: string, current_period_end: string, amount_paid?: number, status?: string }) {
+  async updateSubscriptionDates(subId: string, updates: { current_period_start: string, current_period_end: string, amount_paid?: number, status?: string, plan_type?: string }) {
     const { data, error } = await withTimeout(
       supabase
         .from('subscriptions')
@@ -149,6 +164,7 @@ export const adminService = {
           current_period_end: updates.current_period_end,
           amount_paid: updates.amount_paid,
           status: updates.status,
+          ...(updates.plan_type ? { plan_type: updates.plan_type } : {}),
           updated_at: new Date().toISOString()
         })
         .eq('id', subId)
@@ -201,10 +217,26 @@ export const adminService = {
     if (subError && subError.code !== 'PGRST116') throw subError; // PGRST116 = not found
 
     let startDate: Date;
+    const now = new Date();
+
     if (customStartDate) {
       const parts = customStartDate.split('-').map(Number);
       if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
-        startDate = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
+        const isToday = parts[0] === now.getFullYear() && (parts[1] - 1) === now.getMonth() && parts[2] === now.getDate();
+        if (durationUnit === 'hours') {
+          if (isToday) {
+            // Para el día de hoy, iniciar en la hora/minuto actual
+            startDate = new Date();
+          } else {
+            // Para otras fechas, iniciar en el turno correspondiente (mañana 06:00 o tarde 15:30)
+            const currentHour = now.getHours();
+            const startHour = currentHour >= 12 ? 15 : 6;
+            const startMinute = currentHour >= 12 ? 30 : 0;
+            startDate = new Date(parts[0], parts[1] - 1, parts[2], startHour, startMinute, 0);
+          }
+        } else {
+          startDate = new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0);
+        }
       } else {
         startDate = new Date(customStartDate);
       }
@@ -217,31 +249,27 @@ export const adminService = {
       endDate = addMonthsCalendar(startDate, durationValue);
       endDate.setHours(23, 59, 59, 999);
     } else {
-      endDate = new Date(startDate);
-      endDate.setHours(endDate.getHours() + durationValue);
+      endDate = new Date(startDate.getTime() + durationValue * 60 * 60 * 1000);
     }
 
-    // Si existe suscripción y se debe extender desde el vencimiento actual
-    // SOLO si no se especificó una fecha de inicio personalizada
-    if (!customStartDate && currentSub && extendFromCurrent && currentSub.current_period_end) {
+    // Si existe suscripción activa y se debe extender desde el vencimiento actual
+    if (currentSub && extendFromCurrent && currentSub.current_period_end) {
       const currentEndDate = new Date(currentSub.current_period_end);
-      // Si el vencimiento es futuro, extender desde esa fecha
-      if (currentEndDate > new Date()) {
+      if (currentEndDate > now) {
         startDate = currentEndDate;
         if (durationUnit === 'months') {
           endDate = addMonthsCalendar(startDate, durationValue);
           endDate.setHours(23, 59, 59, 999);
         } else {
-          endDate = new Date(startDate);
-          endDate.setHours(endDate.getHours() + durationValue);
+          endDate = new Date(startDate.getTime() + durationValue * 60 * 60 * 1000);
         }
       }
     }
 
     const planType = durationUnit === 'hours' ? 'hourly' : (durationValue === 12 ? 'yearly' : 'monthly');
 
-    // SOLO intentar RPC si no hay customStartDate
-    if (!customStartDate) {
+    // SOLO intentar RPC si no hay customStartDate y NO es por horas
+    if (!customStartDate && durationUnit !== 'hours') {
       const { data: rpcData, error: rpcError } = await withTimeout(
         supabase.rpc('admin_update_subscription', {
           target_id: userId,
@@ -326,11 +354,12 @@ export const adminService = {
       throw new Error(`El correo electrónico '${normalizedEmail}' ya está registrado en el sistema.`);
     }
 
-    const { data: sessionBefore } = await supabase.auth.getSession();
-    const adminSession = sessionBefore.session;
+    // Usar cliente de auth aislado para NO cambiar ni sobreescribir la sesión del Administrador
+    const isolatedAuth = createIsolatedAuthClient();
+    const authClient = isolatedAuth || supabase;
 
     const { data, error } = await withTimeout(
-      supabase.auth.signUp({
+      authClient.auth.signUp({
         email: normalizedEmail,
         password,
         options: {
@@ -410,30 +439,8 @@ export const adminService = {
       }
     }
 
-    // Sin sesión nueva = admin sigue logueado (confirmación por email activada)
-    if (!data.session) {
-      return this.updateProfile(userId, profilePayload);
-    }
-
-    // Sesión del usuario nuevo: actualiza su propio perfil y restaura admin
-    const { data: profile, error: profileError } = await withTimeout(
-      supabase
-        .from('profiles')
-        .update({ ...profilePayload, updated_at: new Date().toISOString() })
-        .eq('id', userId)
-        .select()
-        .maybeSingle(),
-      12000,
-      'actualizar perfil'
-    ) as any;
-
-    if (profileError || !profile) {
-      console.warn('⚠️ Perfil directo falló o no retornó datos, probando como admin:', profileError?.message);
-      await this.restoreAdminSession(adminSession, data.session);
-      return this.updateProfile(userId, profilePayload);
-    }
-
-    await this.restoreAdminSession(adminSession, data.session);
+    // Actualizar datos del perfil usando la sesión activa del administrador
+    const profile = await this.updateProfile(userId, profilePayload);
     console.log('✅ [adminService] Staff creado:', profile);
     return profile;
   },
@@ -629,11 +636,12 @@ export const adminService = {
       throw new Error(`El correo electrónico '${normalizedEmail}' ya está registrado en el sistema.`);
     }
 
-    const { data: sessionBefore } = await supabase.auth.getSession();
-    const adminSession = sessionBefore.session;
+    // Usar cliente de auth aislado para NO cambiar ni sobreescribir la sesión del Administrador/Recepcionista
+    const isolatedAuth = createIsolatedAuthClient();
+    const authClient = isolatedAuth || supabase;
 
     const { data, error } = await withTimeout(
-      supabase.auth.signUp({
+      authClient.auth.signUp({
         email: normalizedEmail,
         password,
         options: {
@@ -712,30 +720,8 @@ export const adminService = {
       }
     }
 
-    // Sin sesión nueva = admin sigue logueado (confirmación por email activada)
-    if (!data.session) {
-      return this.updateProfile(userId, profilePayload);
-    }
-
-    // Sesión del usuario nuevo: actualiza su propio perfil y restaura admin
-    const { data: profile, error: profileError } = await withTimeout(
-      supabase
-        .from('profiles')
-        .update({ ...profilePayload, updated_at: new Date().toISOString() })
-        .eq('id', userId)
-        .select()
-        .maybeSingle(),
-      12000,
-      'actualizar perfil'
-    ) as any;
-
-    if (profileError || !profile) {
-      console.warn('⚠️ Perfil directo falló o no retornó datos, probando como admin:', profileError?.message);
-      await this.restoreAdminSession(adminSession, data.session);
-      return this.updateProfile(userId, profilePayload);
-    }
-
-    await this.restoreAdminSession(adminSession, data.session);
+    // Actualizar datos del perfil usando la sesión activa del administrador
+    const profile = await this.updateProfile(userId, profilePayload);
     console.log('✅ [adminService] Cliente creado:', profile);
     return profile;
   },

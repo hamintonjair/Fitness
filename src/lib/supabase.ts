@@ -44,6 +44,27 @@ const createSafeClient = () => {
 export const supabase = createSafeClient();
 
 /**
+ * Cliente secundario de Supabase sin persistencia de sesión para que la creación
+ * de usuarios por parte de un Administrador/Recepcionista no reemplace la sesión activa
+ * en el navegador ni redirija la aplicación.
+ */
+export const createIsolatedAuthClient = () => {
+  if (!isSupabaseConfigured) return null as any;
+  try {
+    return createClient(supabaseUrl!, supabaseAnonKey!, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    });
+  } catch (err) {
+    console.error('Error al inicializar el cliente aislado de Supabase:', err);
+    return null as any;
+  }
+};
+
+/**
  * Executes a Promise/Thenable with a timeout.
  */
 export async function withTimeout<T = any>(
