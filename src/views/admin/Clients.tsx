@@ -33,6 +33,7 @@ export function Clients() {
   const [paymentAmount, setPaymentAmount] = useState<string>('');
   const [hourlyHours, setHourlyHours] = useState<string>('1');
   const [subscriptionStartDate, setSubscriptionStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [filterIncomplete, setFilterIncomplete] = useState(false);
 
   const [newClient, setNewClient] = useState({
     email: '',
@@ -427,10 +428,21 @@ export function Clients() {
     setError(null);
   };
 
-  const filteredUsersRaw = profiles.filter(profile =>
-    profile.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    profile.email?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const incompleteCount = profiles.filter(p => !p.cedula || !p.phone).length;
+
+  const filteredUsersRaw = profiles.filter(profile => {
+    const term = searchTerm.toLowerCase().trim();
+    const matchesSearch = !term ||
+      profile.full_name?.toLowerCase().includes(term) ||
+      profile.email?.toLowerCase().includes(term) ||
+      (profile.cedula && profile.cedula.toLowerCase().includes(term)) ||
+      (profile.phone && profile.phone.toLowerCase().includes(term));
+
+    const isIncomplete = !profile.cedula || !profile.phone;
+    const matchesIncomplete = !filterIncomplete || isIncomplete;
+
+    return matchesSearch && matchesIncomplete;
+  });
 
   const filteredUsers = loggedProfile?.role === 'coach' 
     ? filteredUsersRaw.filter(p => p.coach_id === loggedProfile.id)
@@ -444,7 +456,7 @@ export function Clients() {
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm]);
+  }, [searchTerm, filterIncomplete]);
 
   return (
     <div className="space-y-8 pb-20">
@@ -463,7 +475,7 @@ export function Clients() {
             </div>
             <input
               type="text"
-              placeholder="Buscar por nombre o email..."
+              placeholder="Buscar por nombre, cédula, tel..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full bg-zinc-900 border border-zinc-800 text-white pl-12 pr-4 py-3 rounded-2xl focus:outline-none focus:border-lime-400 transition-all font-medium placeholder:text-zinc-700"
@@ -474,12 +486,37 @@ export function Clients() {
               resetForm();
               setIsModalOpen(true);
             }}
-            className="w-full sm:w-auto shrink-0 bg-lime-400 text-black font-black uppercase text-xs px-8 py-3.5 rounded-2xl flex items-center justify-center gap-2 hover:bg-lime-500 transition-all active:scale-95 shadow-xl shadow-lime-400/20"
+            className="w-full sm:w-auto shrink-0 bg-lime-400 text-black font-black uppercase text-xs px-8 py-3.5 rounded-2xl flex items-center justify-center gap-2 hover:bg-lime-500 transition-all active:scale-95 shadow-xl shadow-lime-400/20 cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             Nuevo Cliente
           </button>
         </div>
+      </div>
+
+      {/* Filtros rápidos: Todos vs Datos incompletos */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          onClick={() => setFilterIncomplete(false)}
+          className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all cursor-pointer ${
+            !filterIncomplete
+              ? 'bg-zinc-800 text-white border border-zinc-700'
+              : 'text-zinc-500 hover:text-white hover:bg-zinc-900 border border-transparent'
+          }`}
+        >
+          Todos ({profiles.length})
+        </button>
+        <button
+          onClick={() => setFilterIncomplete(true)}
+          className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2 cursor-pointer ${
+            filterIncomplete
+              ? 'bg-amber-400 text-black shadow-lg shadow-amber-400/20 font-black'
+              : 'text-amber-400 hover:bg-amber-400/10 border border-amber-400/20'
+          }`}
+        >
+          <AlertTriangle className="w-3.5 h-3.5" />
+          Datos Incompletos ({incompleteCount})
+        </button>
       </div>
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-[2.5rem] overflow-hidden shadow-2xl shadow-black/50">
@@ -551,28 +588,36 @@ export function Clients() {
                             <div className="flex items-center gap-2 mt-0.5">
                               <p className="text-xs text-zinc-500 font-medium select-all">{profile.email}</p>
                             </div>
-                            {(profile.birth_date || profile.phone) && (
-                              <div className="flex flex-wrap items-center gap-2 mt-1.5">
-                                {profile.birth_date && (
-                                  <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md font-mono" title="Fecha de Nacimiento">
-                                    <Cake className="w-3 h-3 text-lime-400" />
-                                    {profile.birth_date}
-                                  </span>
-                                )}
-                                {profile.phone && (
-                                  <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md font-mono" title="Teléfono / Celular">
-                                    <Phone className="w-3 h-3 text-cyan-400" />
-                                    {profile.phone}
-                                  </span>
-                                )}
-                                {profile.cedula && (
-                                  <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md font-mono" title="Cédula">
-                                    <User className="w-3 h-3 text-amber-400" />
-                                    CC: {profile.cedula}
-                                  </span>
-                                )}
-                              </div>
-                            )}
+                            <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                              {profile.cedula ? (
+                                <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-300 px-2 py-0.5 rounded-md font-mono" title="Cédula">
+                                  <User className="w-3 h-3 text-amber-400" />
+                                  CC: {profile.cedula}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 text-[9px] text-amber-400 px-2 py-0.5 rounded-md font-bold" title="Sin Cédula">
+                                  <AlertTriangle className="w-2.5 h-2.5 text-amber-400" />
+                                  Sin Cédula
+                                </span>
+                              )}
+                              {profile.phone ? (
+                                <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-300 px-2 py-0.5 rounded-md font-mono" title="Teléfono / Celular">
+                                  <Phone className="w-3 h-3 text-cyan-400" />
+                                  {profile.phone}
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 text-[9px] text-amber-400 px-2 py-0.5 rounded-md font-bold" title="Sin Teléfono">
+                                  <AlertTriangle className="w-2.5 h-2.5 text-amber-400" />
+                                  Sin Tel
+                                </span>
+                              )}
+                              {profile.birth_date && (
+                                <span className="inline-flex items-center gap-1 bg-zinc-950/50 border border-zinc-800 text-[9px] text-zinc-400 px-2 py-0.5 rounded-md font-mono" title="Fecha de Nacimiento">
+                                  <Cake className="w-3 h-3 text-lime-400" />
+                                  {profile.birth_date}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </div>
                       </td>

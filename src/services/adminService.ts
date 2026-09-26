@@ -502,29 +502,55 @@ export const adminService = {
     const { updated_at: _ignored, ...safeUpdates } = updates;
     console.log('📡 [adminService] updateProfile userId:', userId, 'updates:', safeUpdates);
 
-    // 1) FORZADO Bypass RPC y usar PATCH directo
-    const { data: updateRows, error } = await withTimeout(
-      supabase
-        .from('profiles')
-        .update({
-          ...safeUpdates,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', userId)
-        .select(),
-      10000,
-      'actualizar perfil (fallback forzado)'
+    // 1) Intentar PATCH directo
+    try {
+      const { data: updateRows, error } = await withTimeout(
+        supabase
+          .from('profiles')
+          .update({
+            ...safeUpdates,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', userId)
+          .select(),
+        10000,
+        'actualizar perfil (directo)'
+      );
+
+      if (!error && updateRows && updateRows.length > 0 && updateRows[0]) {
+        return updateRows[0];
+      }
+      if (error) {
+        console.warn('Direct update error, attempting RPC fallback:', error);
+      }
+    } catch (directErr) {
+      console.warn('Direct update exception, attempting RPC fallback:', directErr);
+    }
+
+    // 2) Fallback: Intentar RPC admin_update_profile (SECURITY DEFINER)
+    try {
+      const { data: rpcData, error: rpcErr } = await withTimeout(
+        supabase.rpc('admin_update_profile', {
+          target_id: userId,
+          updates: safeUpdates,
+        }),
+        10000,
+        'actualizar perfil (RPC fallback)'
+      );
+
+      if (!rpcErr && rpcData) {
+        return rpcData;
+      }
+      if (rpcErr) {
+        console.warn('RPC admin_update_profile fallback error:', rpcErr);
+      }
+    } catch (rpcEx) {
+      console.warn('RPC admin_update_profile fallback exception:', rpcEx);
+    }
+
+    throw new Error(
+      'Sin permisos para modificar el perfil. Ejecuta FIX_PERMISOS_Y_ACTUALIZACION_CLIENTES.sql en Supabase para conceder los permisos a administradores y recepcionistas.'
     );
-
-    if (error) {
-      throw profilePermissionError(error, 'patch');
-    }
-
-    const row = updateRows && updateRows[0];
-    if (!row) {
-      throw new Error('No se encontró el perfil de usuario para actualizar.');
-    }
-    return row;
   },
 
 

@@ -225,6 +225,26 @@ BEGIN
       ELSE coach_id 
     END,
     specialization = COALESCE((updates->>'specialization'), specialization),
+    phone = CASE 
+      WHEN (updates ? 'phone') THEN (updates->>'phone')
+      ELSE phone 
+    END,
+    cedula = CASE 
+      WHEN (updates ? 'cedula') THEN (updates->>'cedula')
+      ELSE cedula 
+    END,
+    birth_date = CASE 
+      WHEN (updates ? 'birth_date') THEN 
+        CASE 
+          WHEN (updates->>'birth_date') IS NULL OR (updates->>'birth_date') = '' THEN NULL 
+          ELSE (updates->>'birth_date')::DATE 
+        END
+      ELSE birth_date 
+    END,
+    status = CASE 
+      WHEN (updates ? 'status') THEN (updates->>'status')::public.user_status
+      ELSE status 
+    END,
     updated_at = NOW()
   WHERE id = target_id
   RETURNING to_jsonb(public.profiles.*) INTO result;
