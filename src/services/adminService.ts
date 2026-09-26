@@ -1765,13 +1765,34 @@ export const adminService = {
       }
 
       // 1. Search for matching profiles (by cedula, phone, or email)
-      const { data: profiles, error: profileErr } = await supabase
-        .rpc('get_profile_by_cedula', { target_cedula: cleanCedula });
+      let profile = null;
+      try {
+        const { data: profiles, error: profileErr } = await supabase
+          .rpc('get_profile_by_cedula', { target_cedula: cleanCedula });
 
-      if (profileErr) throw profileErr;
+        if (!profileErr && profiles && profiles.length > 0) {
+          profile = profiles[0];
+        }
+      } catch (rpcErr) {
+        console.warn('RPC get_profile_by_cedula error, proceeding with direct search:', rpcErr);
+      }
 
-      // Profile found (or not)
-      const profile = profiles && profiles.length > 0 ? profiles[0] : null;
+      // Fallback search directly in profiles table by cedula, phone, or email
+      if (!profile) {
+        try {
+          const { data: directProfiles } = await supabase
+            .from('profiles')
+            .select('*')
+            .or(`cedula.eq.${cleanCedula},phone.eq.${cleanCedula},email.eq.${cleanCedula}`)
+            .limit(1);
+          if (directProfiles && directProfiles.length > 0) {
+            profile = directProfiles[0];
+          }
+        } catch (fallbackErr) {
+          console.warn('Fallback search in profiles failed:', fallbackErr);
+        }
+      }
+
       console.log('DEBUG: Found profile:', profile);
 
       if (!profile) {
@@ -1873,5 +1894,73 @@ export const adminService = {
       console.error('Error in validateCheckin:', e);
       return { success: false, error: `Error de servidor: ${e.message || e}` };
     }
+  },
+
+  async sendPasswordResetEmail(email: string) {
+    const normalizedEmail = email.trim().toLowerCase();
+    const redirectUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
+    const { error } = await withTimeout(
+      supabase.auth.resetPasswordForEmail(normalizedEmail, {
+        redirectTo: redirectUrl,
+      }),
+      10000,
+      'enviar correo de restablecimiento'
+    );
+    if (error) throw error;
+    return { success: true, email: normalizedEmail };
+  },
+
+  async updateUserPassword(userId: string, newPassword: string, userEmail?: string) {
+    if (!newPassword || newPassword.trim().length < 6) {
+      throw new Error('La contraseña debe tener al menos 6 caracteres');
+    }
+
+    const cleanPassword = newPassword.trim();
+
+    // 1. Intentar actualizar directamente mediante RPC admin_update_user_password
+    try {
+      const { data, error } = await withTimeout(
+        supabase.rpc('admin_update_user_password', {
+          target_user_id: userId,
+          new_password: cleanPassword
+        }),
+        8000,
+        'actualizar contraseña vía RPC'
+      );
+
+      if (!error && (data === true || data === null)) {
+        console.log('✅ [adminService] Contraseña actualizada exitosamente vía RPC');
+        return {
+          success: true,
+          method: 'direct' as const,
+          message: 'Contraseña actualizada directamente en la cuenta.'
+        };
+      }
+
+      if (error) {
+        console.warn('⚠️ [adminService] RPC admin_update_user_password error o no existe:', error);
+      }
+    } catch (rpcErr: any) {
+      console.warn('⚠️ [adminService] Excepción en llamada RPC admin_update_user_password:', rpcErr);
+    }
+
+    // 2. Si la función RPC aún no está creada en Supabase y tenemos el email, enviar enlace oficial de restablecimiento
+    if (userEmail && userEmail.includes('@')) {
+      try {
+        await this.sendPasswordResetEmail(userEmail);
+        return {
+          success: true,
+          method: 'email' as const,
+          message: `Se envió un enlace al correo ${userEmail} para restablecer la contraseña. (Para actualización directa instantánea, ejecuta el script ADMIN_UPDATE_PASSWORD.sql en Supabase).`
+        };
+      } catch (emailErr: any) {
+        console.error('❌ Error al enviar correo de restablecimiento:', emailErr);
+      }
+    }
+
+    // 3. Fallback informativo
+    throw new Error(
+      'Para actualizar contraseñas directamente desde la plataforma, ejecuta el script ADMIN_UPDATE_PASSWORD.sql en el SQL Editor de tu Supabase.'
+    );
   }
 };

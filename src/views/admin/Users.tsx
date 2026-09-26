@@ -35,6 +35,24 @@ export function Users() {
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSendingReset, setIsSendingReset] = useState(false);
+  const [showSqlHelp, setShowSqlHelp] = useState(false);
+
+  const handleSendResetEmail = async () => {
+    if (!selectedUser?.email) {
+      toast('El usuario no tiene un correo registrado', 'error');
+      return;
+    }
+    setIsSendingReset(true);
+    try {
+      await adminService.sendPasswordResetEmail(selectedUser.email);
+      toast(`Enlace de restablecimiento enviado exitosamente a ${selectedUser.email}`, 'success', 6000);
+    } catch (err: any) {
+      toast(err.message || 'Error al enviar el enlace de restablecimiento', 'error');
+    } finally {
+      setIsSendingReset(false);
+    }
+  };
 
   useEffect(() => {
     loadData();
@@ -226,16 +244,28 @@ export function Users() {
           phone: newMember.phone || null
         });
 
-        // Nota: La actualización de contraseña debe hacerse via Supabase Auth Admin o RPC
-        // por seguridad no se permite desde el frontend
+        let passwordChanged = false;
         if (newMember.password && newMember.password.trim()) {
-          toast(
-            'La contraseña no se puede actualizar desde aquí. Usa Supabase Auth Admin.',
-            'warning'
-          );
+          try {
+            const pwdRes = await adminService.updateUserPassword(
+              selectedUser.id,
+              newMember.password,
+              selectedUser.email
+            );
+            if (pwdRes.method === 'direct') {
+              toast('Perfil y contraseña actualizados correctamente.', 'success');
+            } else {
+              toast(`Perfil guardado. ${pwdRes.message}`, 'info', 7000);
+            }
+            passwordChanged = true;
+          } catch (pwdErr: any) {
+            toast(pwdErr.message || 'Error al actualizar contraseña.', 'warning');
+          }
         }
 
-        toast('Perfil actualizado correctamente.', 'success');
+        if (!passwordChanged) {
+          toast('Perfil actualizado correctamente.', 'success');
+        }
       } else {
         const staff = await adminService.createStaff(
           newMember.email,
@@ -775,7 +805,19 @@ export function Users() {
 
                   {isEditMode && (
                     <div className="space-y-2">
-                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Nueva Contraseña (opcional)</label>
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Nueva Contraseña (opcional)</label>
+                        {selectedUser?.email && (
+                          <button
+                            type="button"
+                            onClick={handleSendResetEmail}
+                            disabled={isSendingReset}
+                            className="text-[10px] font-bold text-lime-400 hover:text-lime-300 underline cursor-pointer disabled:opacity-50 flex items-center gap-1"
+                          >
+                            {isSendingReset ? 'Enviando enlace...' : 'Enviar enlace al correo'}
+                          </button>
+                        )}
+                      </div>
                       <input
                         type="password"
                         placeholder="Dejar vacío para no cambiar"
@@ -784,7 +826,22 @@ export function Users() {
                         value={newMember.password}
                         onChange={(e) => setNewMember({...newMember, password: e.target.value})}
                       />
-                      <p className="text-[9px] text-zinc-600 italic">Solo si deseas cambiar la contraseña</p>
+                      <div className="flex items-center justify-between">
+                        <p className="text-[9px] text-zinc-600 italic">Escribe una contraseña para actualizarla o envía el enlace</p>
+                        <button
+                          type="button"
+                          onClick={() => setShowSqlHelp(!showSqlHelp)}
+                          className="text-[9px] text-zinc-500 hover:text-zinc-400 underline cursor-pointer"
+                        >
+                          {showSqlHelp ? 'Ocultar ayuda SQL' : '¿Cambio directo?'}
+                        </button>
+                      </div>
+                      {showSqlHelp && (
+                        <div className="p-3 bg-zinc-900 border border-zinc-800 rounded-xl text-[10px] text-zinc-400 space-y-1">
+                          <p className="font-semibold text-lime-400">⚡ Actualización directa instantánea:</p>
+                          <p>Para cambiar contraseñas directamente en la plataforma sin que el usuario deba abrir su correo, ejecuta el archivo <code>ADMIN_UPDATE_PASSWORD.sql</code> en el SQL Editor de tu proyecto Supabase.</p>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

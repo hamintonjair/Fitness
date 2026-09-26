@@ -113,12 +113,12 @@ export const useAuthStore = create<AuthState>()(
     (set, get) => ({
       user: null,
       profile: null,
-      loading: true,
+      loading: false,
 
       setUser: async (user) => {
         const currentState = get();
         
-        // If no user, clear state and return
+        // If no user, clear state and return immediately
         if (!user) {
           inflightProfileUserId = null;
           if (currentState.user !== null || currentState.loading) {
@@ -128,7 +128,7 @@ export const useAuthStore = create<AuthState>()(
           return;
         }
 
-        // Avoid re-initialization if user is already the same and we are not loading
+        // Avoid re-fetching if user is already loaded and initialized
         if (currentState.user?.id === user.id && !currentState.loading && currentState.profile) {
           return;
         }
@@ -139,16 +139,17 @@ export const useAuthStore = create<AuthState>()(
 
         console.log('🔍 Auth: Initializing user data for:', user.id);
 
-        // Desbloquear UI al instante si ya tenemos perfil en caché (recarga de página)
-        if (hasCachedProfile) {
-          set({ user, profile: cachedProfile, loading: false });
-        } else {
-          set({
-            user,
-            loading: true,
-            profile: null,
-          });
-        }
+        // Desbloquear UI al instante: si hay perfil en caché se usa de inmediato,
+        // o si no se crea un perfil base provisional para NUNCA congelar la pantalla.
+        const immediateProfile = hasCachedProfile 
+          ? cachedProfile 
+          : buildFallbackProfile(user, null, sameUser ? cachedProfile : null);
+
+        set({
+          user,
+          profile: immediateProfile,
+          loading: false,
+        });
 
         // Evitar dos fetches simultáneos del mismo usuario (getSession + onAuthStateChange)
         if (inflightProfileUserId === user.id) {
@@ -158,15 +159,16 @@ export const useAuthStore = create<AuthState>()(
 
         const safetyTimeout = window.setTimeout(() => {
           const state = get();
-          if (state.user?.id !== user.id || !state.loading) return;
-          console.warn('⏱️ Auth: timeout de seguridad — usando perfil en caché/fallback');
-          const fallback = buildFallbackProfile(user, null, sameUser ? cachedProfile : null);
-          set({ user, profile: fallback, loading: false });
+          if (state.user?.id !== user.id) return;
+          if (state.loading) {
+            console.warn('⏱️ Auth: timeout de seguridad — desbloqueando UI');
+            set({ loading: false });
+          }
           inflightProfileUserId = null;
-        }, 20000);
+        }, 5000);
 
         try {
-          console.log('📡 Cargando perfil desde Supabase...');
+          console.log('📡 Sincronizando perfil desde Supabase en segundo plano...');
 
           const { data, error: profileError } = await withTimeout(
             supabase
@@ -174,14 +176,14 @@ export const useAuthStore = create<AuthState>()(
               .select('*')
               .eq('id', user.id)
               .maybeSingle(),
-            15000,
+            6000,
             'cargar perfil'
           );
 
           if (profileError) {
             console.warn('⚠️ Error en query profiles:', profileError.message);
           } else if (data) {
-            console.log('✅ Perfil cargado desde DB - Rol:', data.role);
+            console.log('✅ Perfil sincronizado desde DB - Rol:', data.role);
           }
 
           let profile = data
@@ -207,7 +209,7 @@ export const useAuthStore = create<AuthState>()(
                 .in('status', ['active', 'trialing'])
                 .limit(1)
                 .maybeSingle(),
-              8000,
+              4000,
               'verificar suscripción'
             );
 
@@ -373,7 +375,7 @@ export const useAuthStore = create<AuthState>()(
           : null,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state?.user && state?.profile && state.profile.id === state.user.id) {
+        if (state) {
           state.loading = false;
         }
       },

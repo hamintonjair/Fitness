@@ -67,6 +67,7 @@ function OfflineNotice({ enabled }: { enabled?: boolean }) {
 import { AdminLayout } from './components/layout/AdminLayout';
 import { MobileLayout } from './components/layout/MobileLayout';
 import { ProtectedMobileRoute } from './components/auth/ProtectedMobileRoute';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 
 // Admin Views
 const Dashboard = lazy(() => import('./views/admin/Dashboard').then(m => ({ default: m.Dashboard })));
@@ -245,10 +246,25 @@ export default function App() {
     };
     checkRecoveryParams();
 
-    // Initial session check
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-    });
+    // Initial session check with emergency timeout to prevent hang on reload
+    let isMounted = true;
+    const sessionTimeout = setTimeout(() => {
+      // Safety unlock: force loading = false if Supabase auth hangs or deadlocks on reload
+      useAuthStore.setState({ loading: false });
+    }, 2500);
+
+    supabase.auth.getSession()
+      .then(({ data: { session } }) => {
+        if (!isMounted) return;
+        clearTimeout(sessionTimeout);
+        setUser(session?.user ?? null);
+      })
+      .catch((err) => {
+        console.warn('⚠️ Error al consultar getSession en recarga:', err);
+        if (!isMounted) return;
+        clearTimeout(sessionTimeout);
+        useAuthStore.setState({ loading: false });
+      });
 
     // Auth listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -259,6 +275,8 @@ export default function App() {
     });
 
     return () => {
+      isMounted = false;
+      clearTimeout(sessionTimeout);
       subscription.unsubscribe();
     };
   }, [setUser]);
@@ -464,14 +482,19 @@ export default function App() {
   }
 
   const isApproved = profile?.role === 'admin' || profile?.role === 'recepcionista' || profile?.role === 'coach' || profile?.status === 'active';
+  const isDirectPublicRoute = typeof window !== 'undefined' && (
+    window.location.pathname.startsWith('/totem') || 
+    window.location.pathname.startsWith('/mobile/privacy')
+  );
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-black text-white font-sans selection:bg-lime-400 selection:text-black transition-colors duration-500">
-        <OfflineNotice enabled={appSettings?.allow_offline_sync} />
-        <AnimatePresence mode="wait">
-          {!user ? (
-            experienceType === null ? (
+      <ErrorBoundary>
+        <div className="min-h-screen bg-black text-white font-sans selection:bg-lime-400 selection:text-black transition-colors duration-500">
+          <OfflineNotice enabled={appSettings?.allow_offline_sync} />
+          <AnimatePresence mode="wait">
+            {!user ? (
+              (!isDirectPublicRoute && experienceType === null) ? (
               <motion.div
                 key="gateway-selector"
                 initial={{ opacity: 0 }}
@@ -1008,6 +1031,7 @@ export default function App() {
           )}
         </AnimatePresence>
       </div>
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }

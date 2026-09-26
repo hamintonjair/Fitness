@@ -11,9 +11,8 @@ const isIframe = typeof window !== 'undefined' && window.self !== window.top;
 if (!isIframe && 'serviceWorker' in navigator) {
   const updateSW = registerSW({
     onNeedRefresh() {
-      if (confirm('Nueva versión disponible. ¿Deseas actualizar?')) {
-        updateSW(true);
-      }
+      // Auto-update SW smoothly without blocking alerts/confirms
+      updateSW(true);
     },
     onOfflineReady() {
       console.log('App lista para trabajar offline');

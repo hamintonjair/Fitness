@@ -261,6 +261,44 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
+-- Función para que administradores o recepcionistas actualicen contraseñas de usuarios
+DROP FUNCTION IF EXISTS public.admin_update_user_password(UUID, TEXT);
+CREATE OR REPLACE FUNCTION public.admin_update_user_password(target_user_id UUID, new_password TEXT)
+RETURNS BOOLEAN AS $$
+DECLARE
+  v_encrypted TEXT;
+BEGIN
+  IF NOT (public.is_admin() OR public.is_staff()) THEN
+    RAISE EXCEPTION 'Solo administradores y staff pueden cambiar contraseñas';
+  END IF;
+
+  IF new_password IS NULL OR length(trim(new_password)) < 6 THEN
+    RAISE EXCEPTION 'La contraseña debe tener al menos 6 caracteres';
+  END IF;
+
+  BEGIN
+    v_encrypted := extensions.crypt(trim(new_password), extensions.gen_salt('bf', 10));
+  EXCEPTION WHEN OTHERS THEN
+    v_encrypted := crypt(trim(new_password), gen_salt('bf', 10));
+  END;
+
+  UPDATE auth.users
+  SET 
+    encrypted_password = v_encrypted,
+    updated_at = NOW()
+  WHERE id = target_user_id;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Usuario no encontrado en auth.users';
+  END IF;
+
+  RETURN TRUE;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public, auth, extensions;
+
+GRANT EXECUTE ON FUNCTION public.admin_update_user_password(UUID, TEXT) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.admin_update_user_password(UUID, TEXT) TO service_role;
+
 CREATE OR REPLACE FUNCTION public.has_active_subscription()
 RETURNS BOOLEAN AS $$
 DECLARE
