@@ -91,7 +91,7 @@ export const adminService = {
     return data;
   },
 
-  async updateSubscription(userId: string, status: 'active' | 'expired' | 'cancelled', durationValue: number = 1, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months', customStartDate?: string) {
+  async updateSubscription(userId: string, status: 'active' | 'expired' | 'cancelled', durationValue: number = 1, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' | 'days' = 'months', customStartDate?: string) {
     let startDate: Date;
     const now = new Date();
 
@@ -124,11 +124,14 @@ export const adminService = {
     if (durationUnit === 'months') {
       endDate = addMonthsCalendar(startDate, durationValue);
       endDate.setHours(23, 59, 59, 999);
+    } else if (durationUnit === 'days') {
+      endDate = new Date(startDate.getTime() + durationValue * 24 * 60 * 60 * 1000);
+      endDate.setHours(23, 59, 59, 999);
     } else {
       endDate = new Date(startDate.getTime() + durationValue * 60 * 60 * 1000);
     }
 
-    const planType = durationUnit === 'hours' ? 'hourly' : (durationValue === 12 ? 'yearly' : 'monthly');
+    const planType = durationUnit === 'hours' ? 'hourly' : (durationUnit === 'days' ? (durationValue === 15 ? 'biweekly' : 'daily') : (durationValue === 12 ? 'yearly' : 'monthly'));
 
     const { data, error } = await withTimeout(
       supabase
@@ -202,7 +205,7 @@ export const adminService = {
     return data;
   },
 
-  async renewSubscription(userId: string, durationValue: number = 1, extendFromCurrent: boolean = true, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' = 'months', customStartDate?: string) {
+  async renewSubscription(userId: string, durationValue: number = 1, extendFromCurrent: boolean = true, amountPaid?: number, paymentMethod?: 'cash' | 'transfer', durationUnit: 'months' | 'hours' | 'days' = 'months', customStartDate?: string) {
     // Obtener suscripción actual
     const { data: currentSub, error: subError } = await withTimeout(
       supabase
@@ -248,6 +251,9 @@ export const adminService = {
     if (durationUnit === 'months') {
       endDate = addMonthsCalendar(startDate, durationValue);
       endDate.setHours(23, 59, 59, 999);
+    } else if (durationUnit === 'days') {
+      endDate = new Date(startDate.getTime() + durationValue * 24 * 60 * 60 * 1000);
+      endDate.setHours(23, 59, 59, 999);
     } else {
       endDate = new Date(startDate.getTime() + durationValue * 60 * 60 * 1000);
     }
@@ -260,16 +266,19 @@ export const adminService = {
         if (durationUnit === 'months') {
           endDate = addMonthsCalendar(startDate, durationValue);
           endDate.setHours(23, 59, 59, 999);
+        } else if (durationUnit === 'days') {
+          endDate = new Date(startDate.getTime() + durationValue * 24 * 60 * 60 * 1000);
+          endDate.setHours(23, 59, 59, 999);
         } else {
           endDate = new Date(startDate.getTime() + durationValue * 60 * 60 * 1000);
         }
       }
     }
 
-    const planType = durationUnit === 'hours' ? 'hourly' : (durationValue === 12 ? 'yearly' : 'monthly');
+    const planType = durationUnit === 'hours' ? 'hourly' : (durationUnit === 'days' ? (durationValue === 15 ? 'biweekly' : 'daily') : (durationValue === 12 ? 'yearly' : 'monthly'));
 
-    // SOLO intentar RPC si no hay customStartDate y NO es por horas
-    if (!customStartDate && durationUnit !== 'hours') {
+    // SOLO intentar RPC si no hay customStartDate y es por meses (NO horas ni días)
+    if (!customStartDate && durationUnit === 'months') {
       const { data: rpcData, error: rpcError } = await withTimeout(
         supabase.rpc('admin_update_subscription', {
           target_id: userId,
@@ -1503,7 +1512,7 @@ export const adminService = {
       if (!sError && subs) {
         const planCounts: { [key: string]: number } = {};
         subs.forEach(s => {
-          const type = s.plan_type === 'yearly' ? 'Anual' : s.plan_type === 'monthly' ? 'Mensual' : s.plan_type;
+          const type = s.plan_type === 'yearly' ? 'Anual' : s.plan_type === 'biweekly' ? '15 Días' : s.plan_type === 'daily' ? 'Por Día' : s.plan_type === 'monthly' ? 'Mensual' : s.plan_type === 'hourly' ? 'Por Horas' : s.plan_type;
           planCounts[type] = (planCounts[type] || 0) + 1;
         });
 

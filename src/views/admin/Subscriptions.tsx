@@ -96,6 +96,11 @@ export function Subscriptions() {
       setEditEndDate(formatDateForInput(baseDate));
       setEditEndTime('23:59');
       setEditStatus('active');
+      if (daysToAdd === 15) {
+        setEditPlanType('biweekly');
+      } else if (daysToAdd === 1 || daysToAdd === 3) {
+        setEditPlanType('daily');
+      }
       setSelectedQuickExtend(`${daysToAdd}d`);
     } catch (e) {
       console.error(e);
@@ -427,6 +432,8 @@ export function Subscriptions() {
                     <td className="px-8 py-6">
                       <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest bg-zinc-800 px-3 py-1 rounded-lg">
                         {sub.plan_type === 'yearly' ? 'Anual' : 
+                         sub.plan_type === 'biweekly' ? '15 Días' :
+                         sub.plan_type === 'daily' ? 'Por Día' :
                          sub.plan_type === 'hourly' ? 'Por Horas' : 'Mensual'}
                       </span>
                     </td>
@@ -600,7 +607,10 @@ export function Subscriptions() {
 
                 <form onSubmit={handleSaveEditSubscription} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="text-[8px] font-black uppercase tracking-widest text-zinc-400 ml-1">Fecha y Hora de Inicio *</label>
+                    <label className="text-[8px] font-black uppercase tracking-widest text-zinc-300 ml-1 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-lime-400" />
+                      <span>Fecha y Hora de Inicio *</span>
+                    </label>
                     <div className="grid grid-cols-2 gap-2">
                       <input
                         required
@@ -610,7 +620,7 @@ export function Subscriptions() {
                           setEditStartDate(e.target.value);
                           setSelectedQuickExtend(null);
                         }}
-                        className="w-full bg-zinc-950 border border-zinc-850 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
+                        className="w-full bg-zinc-950 border border-zinc-850 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs [color-scheme:dark]"
                       />
                       <input
                         type="time"
@@ -619,14 +629,14 @@ export function Subscriptions() {
                           setEditStartTime(e.target.value);
                           setSelectedQuickExtend(null);
                         }}
-                        className="w-full bg-zinc-950 border border-zinc-850 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs"
+                        className="w-full bg-zinc-950 border border-zinc-850 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold text-xs [color-scheme:dark]"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-[8px] font-black uppercase tracking-widest text-amber-400 ml-1 flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-amber-400" />
+                    <label className="text-[8px] font-black uppercase tracking-widest text-amber-400 ml-1 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-amber-400" />
                       <span>Fecha y Hora de Vencimiento *</span>
                     </label>
                     <div className="grid grid-cols-2 gap-2">
@@ -638,7 +648,7 @@ export function Subscriptions() {
                           setEditEndDate(e.target.value);
                           setSelectedQuickExtend(null);
                         }}
-                        className="w-full bg-zinc-950 border border-amber-500/40 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-amber-400 transition-all font-bold text-xs"
+                        className="w-full bg-zinc-950 border border-amber-500/40 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-amber-400 transition-all font-bold text-xs [color-scheme:dark]"
                       />
                       <input
                         type="time"
@@ -647,7 +657,7 @@ export function Subscriptions() {
                           setEditEndTime(e.target.value);
                           setSelectedQuickExtend(null);
                         }}
-                        className="w-full bg-zinc-950 border border-amber-500/40 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-amber-400 transition-all font-bold text-xs"
+                        className="w-full bg-zinc-950 border border-amber-500/40 text-white px-3 py-2.5 rounded-2xl outline-none focus:border-amber-400 transition-all font-bold text-xs [color-scheme:dark]"
                       />
                     </div>
 
@@ -657,25 +667,36 @@ export function Subscriptions() {
                       <div className="grid grid-cols-4 gap-1.5">
                         <button
                           type="button"
-                          onClick={() => addHoursToEditEnd(1)}
+                          onClick={() => addDaysToEditEnd(1)}
                           className={`py-2 px-2 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border text-center ${
-                            selectedQuickExtend === '1h'
+                            selectedQuickExtend === '1d'
                               ? 'bg-lime-400 text-black border-lime-400 shadow-md shadow-lime-400/20'
                               : 'bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 border-zinc-700'
                           }`}
                         >
-                          +1 Hora
+                          +1 Día
                         </button>
                         <button
                           type="button"
-                          onClick={() => addHoursToEditEnd(2)}
+                          onClick={() => addDaysToEditEnd(3)}
                           className={`py-2 px-2 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border text-center ${
-                            selectedQuickExtend === '2h'
+                            selectedQuickExtend === '3d'
                               ? 'bg-lime-400 text-black border-lime-400 shadow-md shadow-lime-400/20'
                               : 'bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 border-zinc-700'
                           }`}
                         >
-                          +2 Horas
+                          +3 Días
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => addDaysToEditEnd(15)}
+                          className={`py-2 px-2 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border text-center ${
+                            selectedQuickExtend === '15d'
+                              ? 'bg-lime-400 text-black border-lime-400 shadow-md shadow-lime-400/20'
+                              : 'bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 border-zinc-700'
+                          }`}
+                        >
+                          +15 Días
                         </button>
                         <button
                           type="button"
@@ -687,17 +708,6 @@ export function Subscriptions() {
                           }`}
                         >
                           +1 Mes
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => addMonthsToEditEnd(12)}
-                          className={`py-2 px-2 text-[10px] font-black uppercase rounded-xl transition-all cursor-pointer border text-center ${
-                            selectedQuickExtend === '12m'
-                              ? 'bg-lime-400 text-black border-lime-400 shadow-md shadow-lime-400/20'
-                              : 'bg-zinc-800 hover:bg-lime-400 hover:text-black text-zinc-200 border-zinc-700'
-                          }`}
-                        >
-                          +1 Año
                         </button>
                       </div>
                     </div>

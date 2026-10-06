@@ -292,7 +292,7 @@ export default function CheckinLogs() {
         <div className="flex flex-col sm:flex-row gap-3">
           {/* Date Picker Input */}
           <div className="relative flex items-center bg-zinc-900 border border-zinc-800 rounded-2xl focus-within:border-lime-400 transition-all px-4 py-2.5 text-white min-w-[180px]">
-            <Calendar className="w-4 h-4 text-zinc-500 mr-2 shrink-0" />
+            <Calendar className="w-4 h-4 text-lime-400 mr-2 shrink-0" />
             <input
               type="date"
               value={filterDate}

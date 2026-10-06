@@ -2145,21 +2145,21 @@ export function Store() {
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="flex items-center gap-2">
-                      <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Desde:</label>
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Desde:</label>
                       <input 
                         type="date"
                         value={registerHistoryDateFrom}
                         onChange={(e) => setRegisterHistoryDateFrom(e.target.value)}
-                        className="bg-zinc-950 border border-zinc-800 text-white px-3 py-1.5 rounded-xl text-xs outline-none focus:border-lime-400"
+                        className="bg-zinc-950 border border-zinc-800 text-white px-3 py-1.5 rounded-xl text-xs outline-none focus:border-lime-400 [color-scheme:dark]"
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Hasta:</label>
+                      <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-widest">Hasta:</label>
                       <input 
                         type="date"
                         value={registerHistoryDateTo}
                         onChange={(e) => setRegisterHistoryDateTo(e.target.value)}
-                        className="bg-zinc-950 border border-zinc-800 text-white px-3 py-1.5 rounded-xl text-xs outline-none focus:border-lime-400"
+                        className="bg-zinc-950 border border-zinc-800 text-white px-3 py-1.5 rounded-xl text-xs outline-none focus:border-lime-400 [color-scheme:dark]"
                       />
                     </div>
                     {(registerHistoryDateFrom || registerHistoryDateTo) && (

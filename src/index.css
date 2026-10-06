@@ -4,6 +4,28 @@ html, body {
   background-color: #0c0c0e !important;
 }
 
+/* 📅 High-Contrast Calendar & Date Picker Indicator */
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  filter: invert(0.9) brightness(1.2);
+  opacity: 0.95;
+  transition: opacity 0.2s, transform 0.2s;
+  padding: 4px;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator:hover,
+input[type="time"]::-webkit-calendar-picker-indicator:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.light-theme input[type="date"]::-webkit-calendar-picker-indicator,
+.light-theme input[type="time"]::-webkit-calendar-picker-indicator {
+  filter: none;
+  opacity: 0.8;
+}
+
 @theme {
   --animate-spin-slow: spin 8s linear infinite;
   --color-lime-400: #a3e635;

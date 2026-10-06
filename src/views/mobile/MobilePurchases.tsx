@@ -179,8 +179,8 @@ export function MobilePurchases() {
               >
                 <div className="flex justify-between items-start mb-4">
                   <div className="space-y-1">
-                    <div className="text-[10px] text-zinc-500 font-mono flex items-center gap-1">
-                      <Calendar className="w-3 h-3" />
+                    <div className="text-[10px] text-zinc-400 font-mono flex items-center gap-1.5 font-bold">
+                      <Calendar className="w-3.5 h-3.5 text-lime-400" />
                       {new Date(sale.created_at).toLocaleDateString()} •{" "}
                       {new Date(sale.created_at).toLocaleTimeString([], {
                         hour: "2-digit",

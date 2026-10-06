@@ -768,10 +768,13 @@ export function Users() {
                   </div>
 
                   <div className="space-y-2 font-mono">
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Fecha de Nacimiento</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 ml-1 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-lime-400" />
+                      <span>Fecha de Nacimiento</span>
+                    </label>
                     <input 
                       type="date" 
-                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold uppercase"
+                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-6 py-4 rounded-2xl outline-none focus:border-lime-400 transition-all font-bold uppercase [color-scheme:dark]"
                       value={newMember.birth_date}
                       onChange={(e) => setNewMember({...newMember, birth_date: e.target.value})}
                     />

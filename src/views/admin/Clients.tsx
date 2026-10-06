@@ -28,10 +28,10 @@ export function Clients() {
   const [clientForDeactivate, setClientForDeactivate] = useState<any>(null);
   const [isSubscriptionModalOpen, setIsSubscriptionModalOpen] = useState(false);
   const [selectedClientForSubscription, setSelectedClientForSubscription] = useState<any>(null);
-  const [subscriptionPlan, setSubscriptionPlan] = useState<'monthly' | 'yearly' | 'hourly'>('monthly');
+  const [subscriptionPlan, setSubscriptionPlan] = useState<'monthly' | 'biweekly' | 'daily' | 'yearly' | 'hourly'>('monthly');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer'>('cash');
   const [paymentAmount, setPaymentAmount] = useState<string>('');
-  const [hourlyHours, setHourlyHours] = useState<string>('1');
+  const [dailyDays, setDailyDays] = useState<string>('1');
   const [subscriptionStartDate, setSubscriptionStartDate] = useState<string>(new Date().toISOString().split('T')[0]);
   const [filterIncomplete, setFilterIncomplete] = useState(false);
 
@@ -148,9 +148,10 @@ export function Clients() {
         return;
       }
 
-      const durationValue = subscriptionPlan === 'yearly' ? 12 : 
-                           subscriptionPlan === 'hourly' ? Number(hourlyHours) : 1;
-      const durationUnit = subscriptionPlan === 'hourly' ? 'hours' : 'months';
+      const durationValue = subscriptionPlan === 'daily' ? Number(dailyDays) :
+                           subscriptionPlan === 'biweekly' ? 15 : 
+                           subscriptionPlan === 'yearly' ? 12 : 1;
+      const durationUnit = subscriptionPlan === 'monthly' || subscriptionPlan === 'yearly' ? 'months' : 'days';
       const amount = Number(paymentAmount) || 0;
       
       // Verificar si ya tiene suscripción para decidir si es activación nueva o renovación
@@ -179,7 +180,7 @@ export function Clients() {
       setSubscriptionPlan('monthly');
       setPaymentMethod('cash');
       setPaymentAmount('15');
-      setHourlyHours('1');
+      setDailyDays('1');
       setSubscriptionStartDate(new Date().toISOString().split('T')[0]);
     } catch (error: any) {
       console.error('Error activating subscription:', error);
@@ -674,7 +675,9 @@ export function Clients() {
                             }`} />
                             {isActive ? (
                               sub.plan_type === 'yearly' ? 'Plan Anual' : 
-                              sub.plan_type === 'hourly' ? 'Membresía por Horas' : 'Plan Mensual'
+                              sub.plan_type === 'biweekly' ? 'Plan 15 Días' :
+                              sub.plan_type === 'daily' ? 'Pase por Día' :
+                              sub.plan_type === 'hourly' ? 'Por Horas' : 'Plan Mensual'
                             ) : 'Sin Membresía'}
                           </div>
                           {isActive && sub.current_period_end && (
@@ -954,7 +957,9 @@ export function Clients() {
                             </span>
                             <span className="text-zinc-400 font-bold">
                               {selectedClient.subscriptions[0].plan_type === 'yearly' ? 'Plan Anual' : 
-                               selectedClient.subscriptions[0].plan_type === 'hourly' ? 'Membresía por Horas' : 'Plan Mensual'}
+                               selectedClient.subscriptions[0].plan_type === 'biweekly' ? 'Plan 15 Días' :
+                               selectedClient.subscriptions[0].plan_type === 'daily' ? 'Pase por Día' :
+                               selectedClient.subscriptions[0].plan_type === 'hourly' ? 'Por Horas' : 'Plan Mensual'}
                             </span>
                           </p>
                         </div>
@@ -1105,10 +1110,13 @@ export function Clients() {
                   </div>
 
                   <div className="space-y-1.5 font-mono">
-                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1">Fecha de Nacimiento</label>
+                    <label className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-400 ml-1 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-lime-400" />
+                      <span>Fecha de Nacimiento</span>
+                    </label>
                     <input 
                       type="date" 
-                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-4 py-2.5 rounded-xl outline-none focus:border-lime-400 transition-all font-bold uppercase text-xs"
+                      className="w-full bg-zinc-955 border border-zinc-800 text-white px-4 py-2.5 rounded-xl outline-none focus:border-lime-400 transition-all font-bold uppercase text-xs [color-scheme:dark]"
                       value={newClient.birth_date}
                       onChange={(e) => setNewClient({...newClient, birth_date: e.target.value})}
                     />
@@ -1442,56 +1450,55 @@ export function Clients() {
                       <button
                         type="button"
                         onClick={() => {
-                          setSubscriptionPlan('yearly');
-                          setPaymentAmount('120');
+                          setSubscriptionPlan('biweekly');
+                          setPaymentAmount('10');
                         }}
                         className={`p-3 rounded-2xl border-2 transition-all ${
-                          subscriptionPlan === 'yearly'
+                          subscriptionPlan === 'biweekly'
                             ? 'border-lime-400 bg-lime-400/10'
                             : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700'
                         }`}
                       >
-                        <div className="text-sm font-black text-white">Anual</div>
-                        <div className="text-[10px] text-zinc-400">$120/año</div>
-                        <div className="text-[8px] text-lime-400 font-black">Ahorra $60</div>
+                        <div className="text-sm font-black text-white">15 Días</div>
+                        <div className="text-[10px] text-zinc-400">Quincenal</div>
                       </button>
                       <button
                         type="button"
                         onClick={() => {
-                          setSubscriptionPlan('hourly');
+                          setSubscriptionPlan('daily');
                           setPaymentAmount('5');
                         }}
                         className={`p-3 rounded-2xl border-2 transition-all ${
-                          subscriptionPlan === 'hourly'
+                          subscriptionPlan === 'daily'
                             ? 'border-lime-400 bg-lime-400/10'
                             : 'border-zinc-800 bg-zinc-950 hover:border-zinc-700'
                         }`}
                       >
-                        <div className="text-sm font-black text-white">Por Horas</div>
-                        <div className="text-[10px] text-zinc-400">Flexibilidad</div>
+                        <div className="text-sm font-black text-white">Por Día</div>
+                        <div className="text-[10px] text-zinc-400">Pase Diario</div>
                       </button>
                     </div>
                   </div>
 
-                  {subscriptionPlan === 'hourly' && (
+                  {subscriptionPlan === 'daily' && (
                     <motion.div
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       className="space-y-2 bg-zinc-950 p-4 rounded-2xl border border-zinc-800"
                     >
-                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1 block">Número de Horas</label>
+                      <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1 block">Número de Días</label>
                       <div className="flex items-center gap-3">
                         <input
                           type="number"
-                          value={hourlyHours}
-                          onChange={(e) => setHourlyHours(e.target.value)}
+                          value={dailyDays}
+                          onChange={(e) => setDailyDays(e.target.value)}
                           min="1"
-                          max="72"
+                          max="30"
                           className="flex-1 bg-zinc-900 border border-zinc-800 rounded-xl px-4 py-2 text-white font-bold focus:outline-none focus:border-lime-400 transition-all"
                         />
-                        <span className="text-sm text-zinc-400 font-black uppercase italic">Horas totales</span>
+                        <span className="text-sm text-zinc-400 font-black uppercase italic">Días totales</span>
                       </div>
-                      <p className="text-[9px] text-zinc-500 italic uppercase font-medium">La membresía vencerá exactamente al cumplirse las horas desde {selectedClientForSubscription.subscriptions?.[0]?.status === 'active' ? 'el fin de su membresía actual' : 'este momento'}.</p>
+                      <p className="text-[9px] text-zinc-500 italic uppercase font-medium">La membresía vencerá a las 23:59 del último día contratado.</p>
                     </motion.div>
                   )}
 
@@ -1526,7 +1533,10 @@ export function Clients() {
                   </div>
 
                    <div>
-                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 ml-1 block mb-2">Fecha de Inicio / Pago</label>
+                    <label className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-400 ml-1 flex items-center gap-1.5 mb-2">
+                      <Calendar className="w-3.5 h-3.5 text-lime-400" />
+                      <span>Fecha de Inicio / Pago</span>
+                    </label>
                     <input
                       type="date"
                       value={subscriptionStartDate}
@@ -1566,7 +1576,7 @@ export function Clients() {
                       setSubscriptionPlan('monthly');
                       setPaymentMethod('cash');
                       setPaymentAmount('15');
-                      setHourlyHours('1');
+                      setDailyDays('1');
                       setSubscriptionStartDate(new Date().toISOString().split('T')[0]);
                     }}
                     className="flex-1 bg-zinc-800 text-white py-3.5 rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-zinc-700 transition-all active:scale-95 border border-zinc-700"

@@ -323,20 +323,22 @@ export function Profile() {
            }}>
         <div className="flex justify-between items-start">
           <div className="space-y-1">
-            <p className="text-[10px] font-black uppercase tracking-widest text-black/40">Suscripción Actual</p>
-            <h3 className="text-xl font-black text-black italic uppercase tracking-tight">
+            <p className="text-[10px] font-black uppercase tracking-widest text-white/70">Suscripción Actual</p>
+            <h3 className="text-xl font-black text-white italic uppercase tracking-tight drop-shadow-sm">
               {subscription?.plan_type === 'yearly' ? 'Monster Elite Anual' : 
-               subscription?.plan_type === 'hourly' ? 'Membresía por Horas' : 'Monster'}
+               subscription?.plan_type === 'biweekly' ? 'Membresía 15 Días' :
+               subscription?.plan_type === 'daily' ? 'Pase por Día' :
+               subscription?.plan_type === 'hourly' ? 'Por Horas' : 'Monster'}
             </h3>
           </div>
-          <div className="px-3 py-1 bg-black text-white text-[9px] font-black uppercase tracking-[0.2em] rounded-full">
+          <div className="px-3 py-1 bg-black/80 backdrop-blur-md text-white text-[9px] font-black uppercase tracking-[0.2em] rounded-full border border-white/10 shadow-sm">
             {subscription?.status === 'active' ? 'VIP ELITE' : 'PENDIENTE'}
           </div>
         </div>
         <div className="flex items-center justify-between pt-2">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-black/60" />
-            <span className="text-[11px] font-bold text-black/80 uppercase">
+            <Calendar className="w-4 h-4 text-white drop-shadow-sm" />
+            <span className="text-[11px] font-bold text-white/95 uppercase drop-shadow-sm">
               {subscription?.current_period_end 
                 ? (() => {
                     const diffMs = new Date(subscription.current_period_end).getTime() - Date.now();
@@ -793,12 +795,15 @@ export function Profile() {
                     />
                   </div>
                   <div className="space-y-2 font-mono">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 px-1">Fecha de Nacimiento</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-400 px-1 flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>Fecha de Nacimiento</span>
+                    </label>
                     <input 
                       type="date"
                       value={editBirthDate}
                       onChange={(e) => setEditBirthDate(e.target.value)}
-                      className="w-full bg-zinc-950/50 border border-white/5 p-4 rounded-xl text-white text-sm font-bold focus:outline-none focus:border-emerald-500/50 transition-all uppercase"
+                      className="w-full bg-zinc-950/50 border border-white/5 p-4 rounded-xl text-white text-sm font-bold focus:outline-none focus:border-emerald-500/50 transition-all uppercase [color-scheme:dark]"
                     />
                   </div>
                   <div className="space-y-2 font-mono">
@@ -957,6 +962,8 @@ export function Profile() {
                     <div className="flex justify-between items-baseline">
                       <span className="text-xl font-black italic text-white uppercase">
                         {subscription?.plan_type === 'yearly' ? 'Anual' : 
+                         subscription?.plan_type === 'biweekly' ? '15 Días' :
+                         subscription?.plan_type === 'daily' ? 'Por Día' :
                          subscription?.plan_type === 'hourly' ? 'Por Horas' : 'Mensual'}
                       </span>
                       <span className="text-xs font-bold text-zinc-500">
